@@ -3,6 +3,7 @@
   "specifiers": {
     "npm:@anthropic-ai/sdk@0.133.0": "0.133.0",
     "npm:@supabase/supabase-js@2.117.3": "2.117.3",
+    "npm:nodemailer@6.10.1": "6.10.1",
     "npm:zxcvbn@4.4.2": "4.4.2"
   },
   "npm": {
@@ -77,6 +78,9 @@
         "@babel/runtime",
         "ts-algebra"
       ]
+    },
+    "nodemailer@6.10.1": {
+      "integrity": "sha512-Z+iLaBGVaSjbIzQ4pX6XV41HrooLsQ10ZWPUehGmuantvzWoDVBnmsdUcOIDM1t+yPor5pDhVlDESgOMEGxhHA=="
     },
     "standardwebhooks@1.1.1": {
       "integrity": "sha512-bCbX9ZEyFkWPsRz7Bl3NuQUJohmwGSev/yhr7vhaGPlc4AfIrspIRa6cPTBuI1ItmrTDJ4d/S2hCsfe4+vQGnQ==",

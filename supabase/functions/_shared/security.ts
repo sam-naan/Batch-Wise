@@ -1,4 +1,5 @@
 // OTP, CAPTCHA, password strength and email delivery for the auth flows.
+import nodemailer from 'npm:nodemailer@6.10.1';
 import zxcvbn from 'npm:zxcvbn@4.4.2';
 import { HttpError } from './http.ts';
 import { secretKey } from './supabase.ts';
@@ -66,6 +67,48 @@ export function assertStrongPassword(password: string, userInputs: string[]) {
   }
 }
 
+type Mail = { to: string; subject: string; text: string; html: string };
+
+/**
+ * Gmail (or any SMTP server) with an app password: delivers to any address without owning a domain.
+ * Port 465 (implicit TLS), because Supabase Edge Functions block outgoing ports 25 and 587.
+ */
+async function sendWithSmtp(mail: Mail, user: string, pass: string) {
+  const transport = nodemailer.createTransport({
+    host: Deno.env.get('SMTP_HOST') || 'smtp.gmail.com',
+    port: Number(Deno.env.get('SMTP_PORT') || 465),
+    secure: true,
+    auth: { user, pass: pass.replace(/\s+/g, '') },
+  });
+  try {
+    await transport.sendMail({ from: Deno.env.get('EMAIL_FROM') || `Batch Wise <${user}>`, ...mail });
+  } catch (err) {
+    console.error('SMTP error', err instanceof Error ? err.message : err);
+    throw new HttpError(502, 'We could not send the email right now. Please try again shortly.', 'email_failed');
+  } finally {
+    transport.close();
+  }
+}
+
+/** Resend: needs a domain verified in Resend to deliver to anyone but the Resend account owner. */
+async function sendWithResend(mail: Mail, apiKey: string) {
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from: Deno.env.get('EMAIL_FROM') || 'Batch Wise <onboarding@resend.dev>',
+      to: [mail.to],
+      subject: mail.subject,
+      text: mail.text,
+      html: mail.html,
+    }),
+  });
+  if (!res.ok) {
+    console.error('Resend error', res.status, await res.text());
+    throw new HttpError(502, 'We could not send the email right now. Please try again shortly.', 'email_failed');
+  }
+}
+
 export async function sendOtpEmail(opts: {
   to: string;
   code: string;
@@ -73,46 +116,36 @@ export async function sendOtpEmail(opts: {
   name: string;
   collegeName: string;
 }) {
-  const apiKey = Deno.env.get('RESEND_API_KEY');
-  if (!apiKey) {
-    // Development only: print the code to the function logs instead of emailing it.
-    if (Deno.env.get('DEV_OTP_LOG') === 'true') {
-      console.log(`[DEV_OTP_LOG] ${opts.purpose} code for ${maskEmail(opts.to)}: ${opts.code}`);
-      return;
-    }
-    throw new HttpError(
-      503,
-      'Email delivery is not configured yet. Please contact your college admin.',
-      'email_unconfigured',
-    );
-  }
   const action = opts.purpose === 'activate' ? 'activate your Batch Wise account' : 'reset your Batch Wise password';
   const subject = opts.purpose === 'activate'
-    ? 'Your Batch Wise activation code'
-    : 'Your Batch Wise password reset code';
-  const textBody = `Hi ${opts.name},\n\nYour code to ${action} is ${opts.code}. It expires in 10 minutes.\n\n` +
+    ? `${opts.code} is your Batch Wise activation code`
+    : `${opts.code} is your Batch Wise password reset code`;
+  const text = `Hi ${opts.name},\n\nYour code to ${action} is ${opts.code}. It expires in 10 minutes.\n\n` +
     `If you did not ask for this, you can ignore this email.\n\nBatch Wise · ${opts.collegeName}`;
   const html = `<div style="font-family:system-ui,sans-serif;color:#1C2346;max-width:480px">` +
     `<p>Hi ${escapeHtml(opts.name)},</p><p>Your code to ${action} is:</p>` +
     `<p style="font:700 28px ui-monospace,monospace;letter-spacing:6px;color:#2B3A8C">${opts.code}</p>` +
     `<p>It expires in 10 minutes. If you did not ask for this, you can ignore this email.</p>` +
     `<p style="color:#5D6488">Batch Wise · ${escapeHtml(opts.collegeName)}</p></div>`;
+  const mail = { to: opts.to, subject, text, html };
 
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      from: Deno.env.get('EMAIL_FROM') || 'Batch Wise <onboarding@resend.dev>',
-      to: [opts.to],
-      subject,
-      text: textBody,
-      html,
-    }),
-  });
-  if (!res.ok) {
-    console.error('Resend error', res.status, await res.text());
-    throw new HttpError(502, 'We could not send the email right now. Please try again shortly.', 'email_failed');
+  // Gmail/SMTP first (works for any @gmail.com recipient with no domain), then Resend.
+  const smtpUser = Deno.env.get('SMTP_USER');
+  const smtpPass = Deno.env.get('SMTP_PASS');
+  if (smtpUser && smtpPass) return await sendWithSmtp(mail, smtpUser, smtpPass);
+  const resendKey = Deno.env.get('RESEND_API_KEY');
+  if (resendKey) return await sendWithResend(mail, resendKey);
+
+  // Development only: print the code to the function logs instead of emailing it.
+  if (Deno.env.get('DEV_OTP_LOG') === 'true') {
+    console.log(`[DEV_OTP_LOG] ${opts.purpose} code for ${maskEmail(opts.to)}: ${opts.code}`);
+    return;
   }
+  throw new HttpError(
+    503,
+    'Email delivery is not configured yet. Please contact your college admin.',
+    'email_unconfigured',
+  );
 }
 
 function escapeHtml(value: string): string {

@@ -50,11 +50,15 @@ The app is branded for **Jain College of Engineering, Belagavi** (slug `jce`; lo
 ## Go-live checklist (needs you)
 
 1. **Edge Function secrets** — Dashboard → Edge Functions → Secrets:
-   - `RESEND_API_KEY` (required): activation and reset codes are emailed through Resend. Until it is set, those
-     screens say "Email delivery is not configured yet".
-   - `EMAIL_FROM` (recommended): e.g. `JCE Batch Wise <no-reply@your-domain>` on a domain verified in Resend.
-     Without a verified domain Resend only delivers from `onboarding@resend.dev` **to your own Resend account
-     email**, so students would not receive codes.
+   - **Email for activation and reset codes** (required; until one is set those screens say "Email delivery is not
+     configured yet"). Either:
+     - **Gmail (no domain needed, delivers to any @gmail.com):** `SMTP_USER` = the Gmail address that sends the
+       codes, `SMTP_PASS` = a Google App Password for it (Google Account → Security → 2-Step Verification on →
+       App passwords). Gmail allows about 500 emails a day. Sent over port 465, since Edge Functions block 25/587.
+       Other SMTP servers work too with `SMTP_HOST` / `SMTP_PORT` (implicit TLS).
+     - **Resend:** `RESEND_API_KEY`, plus `EMAIL_FROM` (e.g. `JCE Batch Wise <no-reply@your-domain>`) on a domain
+       verified in Resend. Without a verified domain Resend only delivers to your own Resend account email.
+     If both are set, Gmail/SMTP is used. Never put these keys in `.env.local` or anywhere in the repo.
    - `OTP_PEPPER` (optional): codes are hashed with the project's secret key unless you set your own pepper.
    - `ANTHROPIC_API_KEY` (optional): enables "Draft with AI" (model `claude-opus-5-5`, low effort, server-side
      refusal fallback on, 10 drafts per user per day).
