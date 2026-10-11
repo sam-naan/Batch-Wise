@@ -19,7 +19,8 @@ supabase/
   functions/auth          activate-start/complete, login, reset-start/complete (roster + OTP)
   functions/ai            embed-question (gte-small), similar (duplicate search), draft-answer (Claude)
   tests/database/         pgTAP suite (41 assertions: RLS, anonymity, points, anti-gaming, moderation)
-  seed.sql                demo college, departments and subjects (no students)
+  seed.sql                Jain College of Engineering: VTU branches and subjects (no students)
+  scripts/                one-off SQL (remove_demo_college.sql)
 ```
 
 ## Supabase project
@@ -29,7 +30,7 @@ supabase/
 | URL | `https://qmxnojqnpeqokafitkyd.supabase.co` |
 | Publishable key (safe for browsers) | `sb_publishable_dewvbHugpt_dRmT2YnBrwQ_Xy8sUvcw` |
 | Dashboard | https://supabase.com/dashboard/project/qmxnojqnpeqokafitkyd |
-| Colleges | `jce` (Jain College of Engineering), `demo` (its demo twin) |
+| College | `jce` (Jain College of Engineering) |
 
 All migrations in `supabase/migrations` are applied to the hosted project except the `batchwise-cleanup` cron job
 (see go-live step 3). Both Edge Functions are deployed. The security advisor reports no issues beyond the expected
@@ -45,22 +46,6 @@ The app is branded for **Jain College of Engineering, Belagavi** (slug `jce`; lo
 - **Admins add students** in Admin → Students, by CSV (`usn,email` is enough) or one at a time (USN + email).
   Students set their own password; nobody else ever sees it.
 - **Subjects** follow the VTU 2022 scheme (e.g. `BCS403` Database Management Systems); edit them in Admin → Subjects.
-
-## Demo accounts
-
-A separate `demo` college ("Jain College of Engineering (Demo)") has three ready-made accounts, so the demo never
-touches real student data. Password for all: `BatchWise@Demo2026`. The login page lists them unless
-`NEXT_PUBLIC_SHOW_DEMO_LOGINS=false`.
-
-| Role | Email | USN | Use it to |
-|---|---|---|---|
-| Junior (1st year) | `riya.junior@example.com` | `2JI25CS001` | ask questions (one anonymous), accept answers |
-| Senior (4th year) | `arjun.senior@example.com` | `2JI23CS042` | answer questions, see For you, earn points |
-| College admin | `admin@example.com` | `2JI23CS100` | admin console, CSV import, roles, moderation |
-
-`@example.com` is a reserved domain, so no email ever goes to a real inbox. Seed: `supabase/demo_accounts.sql`.
-Because the password is public, anyone can change the demo college's data — hide the panel and delete these three
-users (Authentication → Users) when you no longer need the showcase.
 
 ## Go-live checklist (needs you)
 
@@ -87,18 +72,10 @@ users (Authentication → Users) when you no longer need the showcase.
    statements containing `DELETE` for interactive approval.
 4. **Your college** — Jain College of Engineering (`jce`) is seeded with VTU branches and subjects. Adjust them in
    the admin console once you have an admin.
-5. **First JCE admin** — add yourself in the SQL editor, activate in the app with your USN, then promote yourself:
-   ```sql
-   insert into roster (college_id, roll_no, full_name, college_email, department_id, join_year)
-   select c.id, '2JI24CS109', 'Your Name', 'you@gmail.com', d.id, 2024
-   from colleges c join departments d on d.college_id = c.id and d.code = 'CS' where c.slug = 'jce';
-   -- after activating:
-   update profiles set role = 'college_admin' where roll_no = '2JI24CS109';
-   ```
-   From then on, add students and appoint moderators from **Admin**.
+5. **Admin** — the first college admin (USN `2JI24CS109`) is set up. Add more students from **Admin → Students**
+   and appoint moderators or other admins under **Roles**.
 6. **Deploy the web app** — e.g. Vercel with root directory `apps/web` and env vars `NEXT_PUBLIC_SUPABASE_URL`,
-   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_COLLEGE_SLUG=jce` (plus `NEXT_PUBLIC_SHOW_DEMO_LOGINS` and the
-   Turnstile site key if used).
+   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_COLLEGE_SLUG=jce` (plus the Turnstile site key if used).
 7. **Before college-wide launch** — move the Supabase org to a paid plan (free projects pause after inactivity), and
    confirm the anti-ragging helpline number in `lib/constants.ts` against antiragging.in.
 

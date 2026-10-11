@@ -1,24 +1,14 @@
--- Batch Wise seed: Jain College of Engineering, Belagavi (slug `jce`) and its demo twin (slug `demo`).
+-- Batch Wise seed: Jain College of Engineering, Belagavi (slug `jce`).
 -- Branch codes follow the VTU USN (2JI24CS109 -> 2024 batch, CS). Subjects follow the VTU 2022 scheme;
 -- admins can add or edit subjects in the admin console. Safe to re-run.
 
 insert into public.colleges (name, slug, email_domain, roll_pattern, settings)
 values
   ('Jain College of Engineering', 'jce', 'gmail.com', '^2JI[0-9]{2}[A-Z]{2}[0-9]{3}$',
-   '{"city": "Belagavi", "university": "VTU"}'),
-  ('Jain College of Engineering (Demo)', 'demo', 'example.com', '^2JI[0-9]{2}[A-Z]{2}[0-9]{3}$',
-   '{"city": "Belagavi", "university": "VTU", "demo": true}')
+   '{"city": "Belagavi", "university": "VTU"}')
 on conflict (slug) do update
   set name = excluded.name, email_domain = excluded.email_domain, roll_pattern = excluded.roll_pattern,
       settings = excluded.settings;
-
--- Older demo databases used CSE/ECE/ISE codes; move them to VTU branch codes.
-update public.departments d set code = m.new_code, name = m.new_name
-from (values ('CSE', 'CS', 'Computer Science and Engineering'),
-             ('ECE', 'EC', 'Electronics and Communication Engineering'),
-             ('ISE', 'CI', 'Computer Science and Engineering (AI & ML)')) as m(old_code, new_code, new_name)
-where d.code = m.old_code
-  and not exists (select 1 from public.departments x where x.college_id = d.college_id and x.code = m.new_code);
 
 insert into public.departments (college_id, code, name)
 select c.id, d.code, d.name
@@ -30,23 +20,8 @@ from public.colleges c, (values
   ('EC', 'Electronics and Communication Engineering'),
   ('EE', 'Electrical and Electronics Engineering')
 ) as d(code, name)
-where c.slug in ('jce', 'demo')
+where c.slug = 'jce'
 on conflict (college_id, code) do update set name = excluded.name;
-
--- Old generic demo subject names -> VTU 2022 names (keeps existing questions linked).
-update public.subjects s set name = m.new_name
-from (values
-  ('Data Structures', 'Data Structures and Applications'),
-  ('Digital Logic Design', 'Digital Design and Computer Organization'),
-  ('Design and Analysis of Algorithms', 'Analysis and Design of Algorithms'),
-  ('Compiler Design', 'Theory of Computation'),
-  ('Engineering Mathematics I', 'Mathematics-I for CSE Stream'),
-  ('Engineering Physics', 'Applied Physics for CSE Stream'),
-  ('Thermodynamics', 'Applied Thermodynamics'),
-  ('Strength of Materials', 'Strength of Materials')
-) as m(old_name, new_name)
-where s.name = m.old_name and m.old_name <> m.new_name
-  and not exists (select 1 from public.subjects x where x.college_id = s.college_id and x.name = m.new_name);
 
 insert into public.subjects (college_id, department_id, code, name, semester, kind)
 select c.id, (select d.id from public.departments d where d.college_id = c.id and d.code = v.dept), v.code, v.name, v.sem, v.kind
@@ -113,6 +88,6 @@ from public.colleges c, (values
   (null, null, 'Clubs and Events', null, 'topic'),
   (null, null, 'Higher Studies', null, 'topic')
 ) as v(dept, code, name, sem, kind)
-where c.slug in ('jce', 'demo')
+where c.slug = 'jce'
 on conflict (college_id, name) do update
   set code = excluded.code, semester = excluded.semester, department_id = excluded.department_id, kind = excluded.kind;
