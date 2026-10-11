@@ -7,11 +7,11 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'destructive' | 'quiet';
 type Size = 'sm' | 'md';
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-accent text-accent-ink hover:brightness-95 active:brightness-90',
-  secondary: 'bg-ink text-bg hover:opacity-90',
-  ghost: 'border border-line bg-surface text-ink hover:bg-surface-2',
-  destructive: 'bg-danger text-white hover:brightness-95 dark:text-bg',
-  quiet: 'text-muted hover:bg-surface-2 hover:text-ink',
+  primary: 'btn-key bg-accent text-accent-ink hover:brightness-[1.03]',
+  secondary: 'bg-ink text-bg hover:-translate-y-px hover:opacity-90 active:scale-[.97]',
+  ghost: 'border border-line bg-surface text-ink shadow-[inset_0_1px_0_var(--tile-hi),0_1px_0_var(--tile-edge)] hover:-translate-y-px hover:bg-surface-2 active:translate-y-0 active:scale-[.97]',
+  destructive: 'bg-danger text-white hover:brightness-95 active:scale-[.97] dark:text-bg',
+  quiet: 'text-muted hover:bg-surface-2 hover:text-ink active:scale-[.97]',
 };
 
 const sizes: Record<Size, string> = {
@@ -21,7 +21,7 @@ const sizes: Record<Size, string> = {
 
 export function buttonClasses(variant: Variant = 'primary', size: Size = 'md', className?: string) {
   return cn(
-    'inline-flex items-center justify-center rounded-[var(--radius-control)] font-bold whitespace-nowrap transition duration-150 ease-out',
+    'inline-flex items-center justify-center rounded-[var(--radius-control)] font-bold whitespace-nowrap transition-[transform,translate,scale,box-shadow,background-color,color,filter,opacity] duration-200 ease-[var(--ease-out)]',
     'disabled:cursor-not-allowed disabled:opacity-55',
     variants[variant],
     sizes[size],

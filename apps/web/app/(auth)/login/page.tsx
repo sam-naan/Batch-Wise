@@ -10,13 +10,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { next } = await searchParams;
   return (
     <div className="space-y-6">
-      <p className="text-center text-muted">
+      <p className="mx-auto max-w-[42ch] text-center text-pretty text-muted">
         Ask the batches above you. Seniors answer, helpful answers earn points, and every answer stays for the next batch.
       </p>
       <Card className="p-5 sm:p-6">
         <LoginForm next={next} />
       </Card>
-      <div className="flex items-center justify-between gap-3 rounded-[var(--radius-card)] border border-line bg-surface-2 px-4 py-3">
+      <div className="flex items-center justify-between gap-3 rounded-[var(--radius-card)] border border-dashed border-line bg-surface/80 px-4 py-3">
         <p className="text-sm">First time here?</p>
         <Link href="/activate" className={buttonClasses('ghost', 'sm')}>
           Activate with your USN

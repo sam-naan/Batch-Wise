@@ -34,7 +34,7 @@ export default async function ForYouPage() {
           When a junior asks about a subject you know, it shows up here.
         </EmptyState>
       ) : (
-        <div className="space-y-3">
+        <div className="stagger space-y-3">
           {rows.map((q) => (
             <QuestionCard key={q.id} question={q} subjectName={q.subject_id ? names.get(q.subject_id) : undefined} />
           ))}

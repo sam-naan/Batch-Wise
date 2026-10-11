@@ -46,7 +46,7 @@ export function NotificationList({ initial }: { initial: Row[] }) {
       <section className="space-y-2">
         <h2 className="text-sm font-bold text-muted uppercase">{title}</h2>
         <Card className="overflow-hidden">
-          <ul>
+          <ul className="stagger">
             {list.map((row, i) => {
               const { title: text, href } = notificationText(row.type, row.payload);
               return (

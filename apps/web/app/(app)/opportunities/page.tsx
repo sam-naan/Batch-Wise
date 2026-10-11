@@ -60,7 +60,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
       {rows.length === 0 ? (
         <EmptyState title="No open opportunities">Seniors and alumni post referrals and team calls here.</EmptyState>
       ) : (
-        <div className="space-y-3">
+        <div className="stagger space-y-3">
           {rows.map((o) => {
             const own = o.author_id === viewer.id;
             return (

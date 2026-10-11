@@ -111,7 +111,7 @@ export default async function QuestionPage({ params, searchParams }: Props) {
         />
       </header>
 
-      <section aria-labelledby="answers-heading" className="space-y-3">
+      <section aria-labelledby="answers-heading" className="stagger space-y-3">
         <h2 id="answers-heading" className="text-lg font-bold">
           {pluralize(answerList.length, 'answer')}
         </h2>

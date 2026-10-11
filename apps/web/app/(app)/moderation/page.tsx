@@ -32,7 +32,7 @@ export default async function ModerationPage() {
       ) : items.length === 0 ? (
         <EmptyState title="Queue is clear">New reports appear here, urgent ones first.</EmptyState>
       ) : (
-        <div className="space-y-3">
+        <div className="stagger space-y-3">
           {items.map((item) => (
             <ReportCard key={`${item.target_type}:${item.target_id}`} item={item} />
           ))}

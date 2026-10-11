@@ -78,7 +78,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
         <EmptyState title="No points yet">Answers accepted by juniors earn 10 points. Be the first on the board.</EmptyState>
       ) : (
         <Card className="overflow-hidden">
-          <ol>
+          <ol className="stagger">
             {[...top, ...(me ? [me] : [])].map((row, i) => (
               <li
                 key={row.profile_id}

@@ -116,7 +116,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         })}
       </nav>
 
-      <section aria-labelledby="questions-heading" className="space-y-3">
+      <section aria-labelledby="questions-heading" className="stagger space-y-3">
         <h1 id="questions-heading" className="sr-only">
           {params.q ? `Results for ${params.q}` : 'Recent questions'}
         </h1>

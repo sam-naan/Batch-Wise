@@ -18,6 +18,7 @@ import {
 import { cn } from '@/components/ui/cn';
 import { SignOutButton } from './sign-out-button';
 import { CollegeBrand } from '@/components/college-brand';
+import { Logo } from '@/components/logo';
 
 type Item = { href: string; label: string; icon: LucideIcon; match?: (path: string) => boolean };
 
@@ -45,11 +46,11 @@ export function Sidebar({ profileHref, showMod, showAdmin, collegeName }: NavPro
       </Link>
       <Link
         href="/ask"
-        className="mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-accent font-bold text-accent-ink hover:brightness-95"
+        className="btn-key mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-accent font-bold text-accent-ink transition-[transform,box-shadow] duration-200"
       >
         <Plus className="size-5" aria-hidden /> Ask a question
       </Link>
-      <nav aria-label="Main" className="mt-5 flex flex-col gap-0.5">
+      <nav aria-label="Main" className="isolate mt-5 flex flex-col gap-0.5">
         {items.map((item) => {
           const active = isActive(item, path);
           return (
@@ -58,18 +59,30 @@ export function Sidebar({ profileHref, showMod, showAdmin, collegeName }: NavPro
               href={item.href}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'flex h-10 items-center gap-3 rounded-[var(--radius-control)] px-3 text-[15px] transition',
-                active ? 'bg-indigo-soft font-bold text-indigo' : 'text-ink hover:bg-surface-2',
+                'group relative flex h-10 items-center gap-3 rounded-[var(--radius-control)] px-3 text-[15px] transition-colors',
+                active ? 'font-bold text-indigo' : 'text-ink hover:bg-surface-2',
               )}
             >
-              <item.icon className="size-5" strokeWidth={1.75} aria-hidden />
+              {active ? (
+                <span aria-hidden className="nav-pill absolute inset-0 -z-10 rounded-[var(--radius-control)] bg-indigo-soft">
+                  <span className="absolute top-2 bottom-2 left-0 w-[3px] rounded-full bg-indigo" />
+                </span>
+              ) : null}
+              <item.icon
+                className="size-5 transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-translate-y-px group-hover:scale-110"
+                strokeWidth={1.75}
+                aria-hidden
+              />
               {item.label}
             </Link>
           );
         })}
       </nav>
-      <div className="mt-auto pt-4">
+      <div className="mt-auto space-y-3 pt-4">
         <SignOutButton />
+        <p className="mark-hover flex items-center gap-1.5 px-3 text-xs text-muted">
+          Powered by <Logo className="text-xs" size={18} />
+        </p>
       </div>
     </aside>
   );
@@ -89,7 +102,7 @@ export function BottomNav({ profileHref }: { profileHref: string }) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/85 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_-20px_var(--tile-shadow)] backdrop-blur-xl backdrop-saturate-150 lg:hidden"
     >
       <ul className="mx-auto grid max-w-lg grid-cols-5">
         {items.map((item) => {
@@ -100,9 +113,9 @@ export function BottomNav({ profileHref }: { profileHref: string }) {
                 <Link
                   href="/ask"
                   aria-label="Ask a question"
-                  className="-mt-5 flex size-14 items-center justify-center rounded-full bg-accent text-accent-ink shadow-[var(--shadow)]"
+                  className="btn-key -mt-5 flex size-14 items-center justify-center rounded-2xl bg-accent text-accent-ink transition-[transform,box-shadow] duration-200"
                 >
-                  <Plus className="size-7" aria-hidden />
+                  <Plus className="size-7 transition-transform duration-300 ease-[var(--ease-spring)] active:rotate-90" aria-hidden />
                 </Link>
               </li>
             );
@@ -113,11 +126,14 @@ export function BottomNav({ profileHref }: { profileHref: string }) {
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex h-16 flex-col items-center justify-center gap-1 text-xs',
+                  'flex h-16 flex-col items-center justify-center gap-1 text-xs transition-colors active:scale-95',
                   active ? 'font-bold text-indigo' : 'text-muted',
                 )}
               >
-                <item.icon className="size-5" strokeWidth={1.75} aria-hidden />
+                <span className="relative isolate flex h-7 w-12 items-center justify-center">
+                  {active ? <span aria-hidden className="nav-pill absolute inset-0 -z-10 rounded-full bg-indigo-soft" /> : null}
+                  <item.icon className="size-5" strokeWidth={active ? 2.1 : 1.75} aria-hidden />
+                </span>
                 {item.label}
               </Link>
             </li>

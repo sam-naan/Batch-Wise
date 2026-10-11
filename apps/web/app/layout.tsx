@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Atkinson_Hyperlegible, Bricolage_Grotesque, JetBrains_Mono } from 'next/font/google';
+import { PointerFx } from '@/components/pointer-fx';
+import { Splash } from '@/components/splash';
 import { ToastProvider } from '@/components/ui/toast';
 import './globals.css';
 
@@ -26,11 +28,15 @@ export const viewport: Viewport = {
 // Applies the saved theme before first paint to avoid a flash.
 const themeScript = `try{var t=localStorage.getItem('bw-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}`;
 
+// Plays the logo intro once per browser session (not with reduced motion), then clears the flag so later
+// navigations animate without the intro delay.
+const splashScript = `try{var d=document.documentElement;if(!sessionStorage.getItem('bw-splash')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){sessionStorage.setItem('bw-splash','1');d.dataset.splash='1';setTimeout(function(){delete d.dataset.splash},1800)}}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning className={`${display.variable} ${body.variable} ${mono.variable}`}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeScript + splashScript }} />
       </head>
       <body className="min-h-dvh">
         <a
@@ -39,6 +45,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
+        <Splash />
+        <PointerFx />
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

@@ -20,6 +20,17 @@
   --danger: #b42318;
   --danger-soft: #fde7e5;
   --shadow: 0 8px 28px rgb(28 35 70 / 0.14);
+  --mark-top: #7b8ce8;
+  --mark-left: #2b3a8c;
+  --mark-right: #1c2560;
+  --mark-cap: #f0b13e;
+  --tile-hi: rgb(255 255 255 / 0.95);
+  --tile-edge: #d4d8e9;
+  --tile-shadow: rgb(43 58 140 / 0.22);
+  --btn-edge: #a86a0a;
+  --glow-a: rgb(43 58 140 / 0.10);
+  --glow-b: rgb(217 144 26 / 0.09);
+  --shadow-accent: 0 10px 24px -10px rgb(217 144 26 / 0.65);
   color-scheme: light;
 }
 
@@ -43,6 +54,16 @@
     --danger: #ff8a80;
     --danger-soft: #3d1a18;
     --shadow: 0 8px 28px rgb(0 0 0 / 0.45);
+    --mark-top: #b9c5ff;
+    --mark-left: #6f82e8;
+    --mark-right: #3f4fb0;
+    --tile-hi: rgb(255 255 255 / 0.07);
+    --tile-edge: #0b0e20;
+    --tile-shadow: rgb(0 0 0 / 0.55);
+    --btn-edge: #9a6a14;
+    --glow-a: rgb(111 130 232 / 0.16);
+    --glow-b: rgb(240 177 62 / 0.07);
+    --shadow-accent: 0 10px 26px -10px rgb(240 177 62 / 0.55);
     color-scheme: dark;
   }
 }
@@ -66,6 +87,16 @@
   --danger: #ff8a80;
   --danger-soft: #3d1a18;
   --shadow: 0 8px 28px rgb(0 0 0 / 0.45);
+  --mark-top: #b9c5ff;
+  --mark-left: #6f82e8;
+  --mark-right: #3f4fb0;
+  --tile-hi: rgb(255 255 255 / 0.07);
+  --tile-edge: #0b0e20;
+  --tile-shadow: rgb(0 0 0 / 0.55);
+  --btn-edge: #9a6a14;
+  --glow-a: rgb(111 130 232 / 0.16);
+  --glow-b: rgb(240 177 62 / 0.07);
+  --shadow-accent: 0 10px 26px -10px rgb(240 177 62 / 0.55);
   color-scheme: dark;
 }
 
@@ -93,15 +124,23 @@
   --radius-control: 10px;
   --radius-card: 14px;
   --shadow-float: var(--shadow);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    scroll-behavior: smooth;
+    --intro: 0s;
   }
   body {
-    background: var(--bg);
+    background:
+      radial-gradient(1100px 560px at 8% -12%, var(--glow-a), transparent 62%),
+      radial-gradient(900px 520px at 104% -4%, var(--glow-b), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
     color: var(--ink);
     font-family: var(--font-sans);
     font-size: 1rem;
@@ -124,14 +163,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
-}
 
 /* Rendered Markdown in questions and answers. */
 .prose-bw {
@@ -197,16 +228,291 @@
   padding: 0.35rem 0.6rem;
 }
 
-@keyframes bw-pop {
-  0% {
-    transform: translateY(6px);
+/* ---------- Surfaces ---------- */
+
+/* Fine film grain over everything, so large flat areas don't feel sterile. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@layer components {
+  /* A card that reads as a physical block: lit top edge, a slab edge underneath, a tinted drop shadow. */
+  .tile {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow:
+      inset 0 1px 0 var(--tile-hi),
+      0 2px 0 -1px var(--tile-edge),
+      0 3px 0 -1px var(--tile-edge),
+      0 14px 28px -20px var(--tile-shadow);
+  }
+
+  .tile-interactive {
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition:
+      transform 0.45s var(--ease-out),
+      box-shadow 0.45s var(--ease-out),
+      border-color 0.2s ease;
+    will-change: transform;
+  }
+  .tile-interactive:hover {
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-3px);
+    border-color: color-mix(in oklab, var(--indigo) 35%, var(--line));
+    box-shadow:
+      inset 0 1px 0 var(--tile-hi),
+      0 4px 0 -1px var(--tile-edge),
+      0 6px 0 -2px var(--tile-edge),
+      0 26px 40px -22px var(--tile-shadow);
+  }
+  .tile-interactive:active {
+    transform: perspective(900px) translateY(0) scale(0.992);
+    transition-duration: 0.12s;
+  }
+
+  /* Soft light that follows the pointer (position set by <PointerFx />). */
+  .spotlight {
+    isolation: isolate;
+  }
+  .spotlight::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 0%), var(--glow-a), transparent 70%);
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    pointer-events: none;
+  }
+  .spotlight:hover::before {
+    opacity: 1;
+  }
+
+  /* Primary button as a pressable key. */
+  .btn-key {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.35),
+      0 2px 0 var(--btn-edge);
+  }
+  .btn-key:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.35),
+      0 3px 0 var(--btn-edge),
+      var(--shadow-accent);
+  }
+  .btn-key:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.2),
+      0 0 0 var(--btn-edge);
+  }
+
+  .shimmer {
+    background: linear-gradient(
+      100deg,
+      var(--surface-2) 30%,
+      color-mix(in oklab, var(--surface-2) 55%, var(--surface)) 50%,
+      var(--surface-2) 70%
+    );
+    background-size: 220% 100%;
+    animation: shimmer 1.4s linear infinite;
+  }
+}
+
+/* ---------- Motion ---------- */
+
+@keyframes shimmer {
+  to {
+    background-position: -120% 0;
+  }
+}
+
+@keyframes page-in {
+  from {
     opacity: 0;
   }
-  100% {
-    transform: translateY(0);
-    opacity: 1;
+}
+
+/* Each block lifts out of the page: a little depth, then settles flat. */
+@keyframes block-in {
+  from {
+    opacity: 0;
+    transform: perspective(900px) translateY(22px) rotateX(9deg) scale(0.975);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes bw-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
   }
 }
 .animate-pop {
-  animation: bw-pop 200ms ease-out;
+  animation: bw-pop 0.32s var(--ease-out);
+}
+
+.page-enter {
+  animation: page-in 0.4s var(--ease-out) var(--intro) backwards;
+}
+
+/*
+ * Staggered entry for the top-level blocks of every page (page roots are either one wrapper or a fragment),
+ * plus any list marked .stagger. Fill is `backwards` so hover transforms work once the entry is over.
+ */
+.page-enter > :not(:only-child),
+.page-enter > :only-child > *,
+.stagger > * {
+  --i: 8;
+  animation: block-in 0.7s var(--ease-out) calc(var(--intro) + 60ms + var(--i) * 65ms) backwards;
+  transform-origin: 50% 0;
+}
+:is(.page-enter > :not(:only-child), .page-enter > :only-child > *, .stagger > *):nth-child(1) {
+  --i: 0;
+}
+:is(.page-enter > :not(:only-child), .page-enter > :only-child > *, .stagger > *):nth-child(2) {
+  --i: 1;
+}
+:is(.page-enter > :not(:only-child), .page-enter > :only-child > *, .stagger > *):nth-child(3) {
+  --i: 2;
+}
+:is(.page-enter > :not(:only-child), .page-enter > :only-child > *, .stagger > *):nth-child(4) {
+  --i: 3;
+}
+:is(.page-enter > :not(:only-child), .page-enter > :only-child > *, .stagger > *):nth-child(5) {
+  --i: 4;
+}
+:is(.page-enter > :not(:only-child), .page-enter > :only-child > *, .stagger > *):nth-child(6) {
+  --i: 5;
+}
+:is(.page-enter > :not(:only-child), .page-enter > :only-child > *, .stagger > *):nth-child(7) {
+  --i: 6;
+}
+
+/* Further down a long list, blocks reveal as they scroll into view instead of on a timer. */
+@supports (animation-timeline: view()) {
+  .stagger > :nth-child(n + 8) {
+    animation: block-in auto linear backwards;
+    animation-timeline: view();
+    animation-range: entry 0% entry 70%;
+  }
+}
+
+.rise {
+  animation: rise 0.7s var(--ease-out) calc(var(--intro) + var(--d, 0s)) backwards;
+}
+
+/* Mark build-up: columns rise one after another, then the marigold cap lands on the tallest. */
+@keyframes col-rise {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes cap-drop {
+  from {
+    transform: translateY(-18px);
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.mark-animate .mark-col {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: col-rise 0.62s var(--ease-spring) var(--d) both;
+}
+.mark-animate .mark-cap {
+  animation: cap-drop 0.5s var(--ease-spring) 0.58s both;
+}
+.mark-hover:hover .mark-col {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: col-rise 0.55s var(--ease-spring) calc(var(--d) - 0.08s) both;
+}
+
+/* Intro splash: only shown when the head script sets <html data-splash> (once per session). */
+@keyframes splash-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(1.04);
+  }
+}
+.splash {
+  display: none;
+}
+html[data-splash] {
+  --intro: 1.15s;
+}
+html[data-splash] .splash {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(520px 360px at 50% 46%, var(--glow-a), transparent 70%),
+    var(--bg);
+  animation: splash-out 0.5s var(--ease-out) 1.2s forwards;
+}
+.splash-word {
+  animation: rise 0.6s var(--ease-out) 0.5s backwards;
+}
+.splash-tag {
+  animation: rise 0.6s var(--ease-out) 0.66s backwards;
+}
+
+/* Active nav indicator springs in. */
+@keyframes pill-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.nav-pill {
+  animation: pill-in 0.4s var(--ease-spring);
+}
+
+/* Floating blocks behind the sign-in screens. */
+@keyframes float {
+  50% {
+    transform: translateY(-14px) rotate(var(--r, 0deg));
+  }
+}
+.float-block {
+  animation: float var(--t, 9s) ease-in-out var(--d, 0s) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+  .tile-interactive,
+  .tile-interactive:hover {
+    transform: none;
+  }
 }
