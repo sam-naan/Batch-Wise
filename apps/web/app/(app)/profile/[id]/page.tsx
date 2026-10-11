@@ -1,0 +1,133 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { CircleCheck } from 'lucide-react';
+import { ReportButton } from '@/components/qa/report-dialog';
+import { Avatar } from '@/components/ui/avatar';
+import { ButtonLink } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { BatchChip, Pill, SubjectChip } from '@/components/ui/chip';
+import { EmptyState } from '@/components/ui/empty-state';
+import { ROLE_LABELS } from '@/lib/constants';
+import { monthYear, semesterLabel } from '@/lib/format';
+import { requireViewer } from '@/lib/session';
+import { createClient } from '@/lib/supabase/server';
+
+export const metadata: Metadata = { title: 'Profile' };
+
+type Stats = {
+  points_all_time: number;
+  points_semester: number;
+  accepted_count: number;
+  answer_count: number;
+  question_count: number;
+  semester_key: string;
+};
+
+export default async function ProfilePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const viewer = await requireViewer();
+  const supabase = await createClient();
+  const [{ data: profile }, { data: stats }, { data: subjects }, { data: answers }] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('id, display_name, join_year, role, bio, avatar_path, public_roll_no, department_id, created_at')
+      .eq('id', id)
+      .maybeSingle(),
+    supabase.rpc('get_profile_stats', { p_profile: id }),
+    supabase.from('profile_subjects').select('can_help, subject:subjects(id, name)').eq('profile_id', id),
+    supabase
+      .from('answers')
+      .select('id, is_accepted, upvotes, created_at, question:questions!answers_question_id_fkey(id, title)')
+      .eq('author_id', id)
+      .order('is_accepted', { ascending: false })
+      .order('upvotes', { ascending: false })
+      .limit(10),
+  ]);
+  if (!profile) notFound();
+  const { data: department } = profile.department_id
+    ? await supabase.from('departments').select('code, name').eq('id', profile.department_id).maybeSingle()
+    : { data: null };
+  const s = (stats ?? {}) as Partial<Stats>;
+  const own = profile.id === viewer.id;
+  const helps = (subjects ?? []).filter((x) => x.can_help && x.subject);
+
+  return (
+    <div className="space-y-6">
+      <Card className="p-5 sm:p-6">
+        <div className="flex flex-wrap items-start gap-4">
+          <Avatar id={profile.id} name={profile.display_name} path={profile.avatar_path} size={72} />
+          <div className="min-w-0 flex-1">
+            <h1 className="text-2xl font-bold">{profile.display_name}</h1>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              <BatchChip joinYear={profile.join_year} alumni={profile.role === 'alumni'} />
+              {department ? <span className="text-sm text-muted">{department.name}</span> : null}
+              {profile.role !== 'student' && profile.role !== 'alumni' ? <Pill tone="indigo">{ROLE_LABELS[profile.role]}</Pill> : null}
+              {profile.public_roll_no ? <span className="font-mono text-xs text-muted">{profile.public_roll_no}</span> : null}
+            </div>
+            {profile.bio ? <p className="mt-3 max-w-prose">{profile.bio}</p> : null}
+          </div>
+          {own ? (
+            <ButtonLink href="/settings" variant="ghost" size="sm">
+              Edit profile
+            </ButtonLink>
+          ) : (
+            <ReportButton targetType="profile" targetId={profile.id} compact />
+          )}
+        </div>
+        <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            [s.points_semester ?? 0, s.semester_key ? `Points · ${semesterLabel(s.semester_key)}` : 'Points this semester'],
+            [s.points_all_time ?? 0, 'Points all time'],
+            [s.accepted_count ?? 0, 'Accepted answers'],
+            [s.answer_count ?? 0, 'Answers'],
+          ].map(([value, label]) => (
+            <div key={String(label)} className="rounded-[var(--radius-control)] bg-surface-2 px-3 py-2.5">
+              <dd className="font-display text-2xl font-bold tabular-nums">{value}</dd>
+              <dt className="text-xs text-muted">{label}</dt>
+            </div>
+          ))}
+        </dl>
+      </Card>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-bold">Can help with</h2>
+        {helps.length ? (
+          <div className="flex flex-wrap gap-2">
+            {helps.map((h) => (
+              <SubjectChip key={h.subject!.id} name={h.subject!.name} href={`/?subject=${h.subject!.id}`} />
+            ))}
+          </div>
+        ) : (
+          <p className="text-muted">{own ? <Link href="/settings#subjects" className="text-indigo underline">Add subjects you can help with</Link> : 'No subjects listed yet.'}</p>
+        )}
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-bold">Top answers</h2>
+        {(answers ?? []).length === 0 ? (
+          <EmptyState title="No answers yet">{own ? 'Check For you for questions that need your help.' : undefined}</EmptyState>
+        ) : (
+          <Card className="overflow-hidden">
+            <ul>
+              {(answers ?? []).map((a, i) =>
+                a.question ? (
+                  <li key={a.id} className={i > 0 ? 'border-t border-line' : ''}>
+                    <Link href={`/q/${a.question.id}#answer-${a.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2">
+                      {a.is_accepted ? <CircleCheck className="size-5 shrink-0 text-good" aria-label="Accepted" /> : <span className="size-5 shrink-0" />}
+                      <span className="min-w-0 flex-1 truncate">{a.question.title}</span>
+                      <span className="font-mono text-xs text-muted">
+                        ▲{a.upvotes} · {monthYear(a.created_at)}
+                      </span>
+                    </Link>
+                  </li>
+                ) : null,
+              )}
+            </ul>
+          </Card>
+        )}
+      </section>
+    </div>
+  );
+}
