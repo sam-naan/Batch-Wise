@@ -28,12 +28,12 @@ export const viewport: Viewport = {
 // Applies the saved theme before first paint to avoid a flash.
 const themeScript = `try{var t=localStorage.getItem('bw-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}`;
 
-// Plays the logo intro on every full page load (opening or refreshing the app). It waits in its first frame
-// ('wait') until <Splash /> has hydrated, so a slow load can't eat into it, then plays in full ('play').
-// window.__bwIntro is the source of truth: if React has to re-render the document (a hydration mismatch, or a
-// browser extension editing the page) it strips attributes from <html>, and <Splash /> restores them.
-// The flag is cleared once the intro has faded out, so in-app navigation animates without the intro delay.
-const splashScript = `try{var d=document.documentElement,w=window;w.__bwIntro='wait';d.dataset.splash='wait';var play=function(){if(w.__bwIntro==='wait'){w.__bwIntro='play';d.dataset.splash='play'}},done=function(){w.__bwIntro='done';delete d.dataset.splash};w.__bwPlayIntro=play;setTimeout(play,4000);setTimeout(done,12000);addEventListener('animationend',function(e){if(e.animationName==='splash-out')setTimeout(done,1200)})}catch(e){}`;
+// Plays the logo intro on every full page load (opening or refreshing the app). States on <html data-splash>:
+// 'wait' holds it at its first frame until <Splash /> has hydrated, so a slow load can't eat into it; 'play'
+// runs it while the page stays held; 'out' (as it zooms away) releases the page to build in; then cleared.
+// window.__bwIntro is the source of truth: if React re-renders the document it strips attributes from <html>,
+// and <Splash /> restores them.
+const splashScript = `try{var d=document.documentElement,w=window,set=function(s){w.__bwIntro=s;if(s==='done')delete d.dataset.splash;else d.dataset.splash=s},out=function(){if(w.__bwIntro==='play')set('out')},play=function(){if(w.__bwIntro==='wait'){set('play');setTimeout(out,2600)}};set('wait');w.__bwPlayIntro=play;setTimeout(play,4000);setTimeout(function(){set('done')},12000);addEventListener('animationstart',function(e){if(e.animationName==='splash-through')out()});addEventListener('animationend',function(e){if(e.animationName==='splash-out')set('done')})}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

@@ -133,7 +133,6 @@
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     scroll-behavior: smooth;
-    --intro: 0s;
   }
   body {
     background:
@@ -366,7 +365,7 @@ body::after {
 }
 
 .page-enter {
-  animation: page-in 0.4s var(--ease-out) var(--intro) backwards;
+  animation: page-in 0.4s var(--ease-out) backwards;
 }
 
 /*
@@ -377,7 +376,7 @@ body::after {
 .page-enter > :only-child > *,
 .stagger > * {
   --i: 8;
-  animation: block-in 0.7s var(--ease-out) calc(var(--intro) + 60ms + var(--i) * 65ms) backwards;
+  animation: block-in 0.7s var(--ease-out) calc(60ms + var(--i) * 65ms) backwards;
   transform-origin: 50% 0;
 }
 :is(.page-enter > :not(:only-child), .page-enter > :only-child > *, .stagger > *):nth-child(1) {
@@ -412,7 +411,7 @@ body::after {
 }
 
 .rise {
-  animation: rise 0.7s var(--ease-out) calc(var(--intro) + var(--d, 0s)) backwards;
+  animation: rise 0.7s var(--ease-out) var(--d, 0s) backwards;
 }
 
 /* Mark build-up: columns rise one after another, then the marigold cap lands on the tallest. */
@@ -481,9 +480,6 @@ body::after {
 .splash {
   display: none;
 }
-html[data-splash] {
-  --intro: 2.35s;
-}
 html[data-splash] .splash {
   position: fixed;
   inset: 0;
@@ -496,11 +492,18 @@ html[data-splash] .splash {
     var(--bg);
   animation: splash-out 0.55s var(--ease-out) 2.4s forwards;
 }
-/* While the app is still loading, hold every animation at its first frame so the intro and the page
-   build-in start together, from the beginning, once the page is ready. */
+/*
+ * States (set by the head script in app/layout.tsx): 'wait' while the app loads holds everything at its first
+ * frame; 'play' runs the intro and keeps the page held; 'out' starts as the intro zooms away and releases the
+ * page, so its blocks build in from their first frame. Holding instead of delaying means content that streams
+ * in late still animates from the start, and nothing jumps when the state is cleared.
+ */
 html[data-splash='wait'] *,
 html[data-splash='wait'] *::before,
-html[data-splash='wait'] *::after {
+html[data-splash='wait'] *::after,
+html[data-splash='play'] :not(.splash, .splash *),
+html[data-splash='play'] :not(.splash, .splash *)::before,
+html[data-splash='play'] :not(.splash, .splash *)::after {
   animation-play-state: paused !important;
 }
 .splash-inner {

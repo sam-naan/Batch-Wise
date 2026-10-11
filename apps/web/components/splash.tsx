@@ -10,7 +10,7 @@ const WORD = [
 
 declare global {
   interface Window {
-    __bwIntro?: 'wait' | 'play' | 'done';
+    __bwIntro?: 'wait' | 'play' | 'out' | 'done';
     __bwPlayIntro?: () => void;
   }
 }
