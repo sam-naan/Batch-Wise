@@ -1,0 +1,212 @@
+@import 'tailwindcss';
+
+/* Batch Wise design tokens — "campus notice board, done properly" (plan §12). */
+:root {
+  --bg: #f5f6fa;
+  --surface: #ffffff;
+  --surface-2: #eef0f7;
+  --ink: #1c2346;
+  --muted: #5d6488;
+  --line: #dde0ec;
+  --indigo: #2b3a8c;
+  --indigo-soft: #e7eaf8;
+  --accent: #d9901a;
+  --accent-ink: #3d2700;
+  --accent-soft: #fbefd9;
+  --good: #1d7a4f;
+  --good-soft: #dff3e8;
+  --warn: #a14a12;
+  --warn-soft: #fbe6d8;
+  --danger: #b42318;
+  --danger-soft: #fde7e5;
+  --shadow: 0 8px 28px rgb(28 35 70 / 0.14);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #12152a;
+    --surface: #1b1f3a;
+    --surface-2: #232848;
+    --ink: #e8eaf6;
+    --muted: #a3a8c8;
+    --line: #2f3456;
+    --indigo: #9fb0ff;
+    --indigo-soft: #262d55;
+    --accent: #f0b13e;
+    --accent-ink: #1c1300;
+    --accent-soft: #3a2c10;
+    --good: #5fd39b;
+    --good-soft: #163a2a;
+    --warn: #f2a070;
+    --warn-soft: #3d2414;
+    --danger: #ff8a80;
+    --danger-soft: #3d1a18;
+    --shadow: 0 8px 28px rgb(0 0 0 / 0.45);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --bg: #12152a;
+  --surface: #1b1f3a;
+  --surface-2: #232848;
+  --ink: #e8eaf6;
+  --muted: #a3a8c8;
+  --line: #2f3456;
+  --indigo: #9fb0ff;
+  --indigo-soft: #262d55;
+  --accent: #f0b13e;
+  --accent-ink: #1c1300;
+  --accent-soft: #3a2c10;
+  --good: #5fd39b;
+  --good-soft: #163a2a;
+  --warn: #f2a070;
+  --warn-soft: #3d2414;
+  --danger: #ff8a80;
+  --danger-soft: #3d1a18;
+  --shadow: 0 8px 28px rgb(0 0 0 / 0.45);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-indigo: var(--indigo);
+  --color-indigo-soft: var(--indigo-soft);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --font-display: var(--font-bricolage), system-ui, sans-serif;
+  --font-sans: var(--font-atkinson), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --shadow-float: var(--shadow);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--indigo);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--accent-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Rendered Markdown in questions and answers. */
+.prose-bw {
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+}
+.prose-bw > * + * {
+  margin-top: 0.75em;
+}
+.prose-bw a {
+  color: var(--indigo);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.prose-bw ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.prose-bw ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+}
+.prose-bw li + li {
+  margin-top: 0.25em;
+}
+.prose-bw code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background: var(--surface-2);
+  border-radius: 6px;
+  padding: 0.1em 0.35em;
+}
+.prose-bw pre {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+}
+.prose-bw pre code {
+  background: none;
+  padding: 0;
+}
+.prose-bw blockquote {
+  border-left: 3px solid var(--line);
+  padding-left: 0.75rem;
+  color: var(--muted);
+}
+.prose-bw h1,
+.prose-bw h2,
+.prose-bw h3 {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.prose-bw table {
+  border-collapse: collapse;
+  display: block;
+  overflow-x: auto;
+}
+.prose-bw th,
+.prose-bw td {
+  border: 1px solid var(--line);
+  padding: 0.35rem 0.6rem;
+}
+
+@keyframes bw-pop {
+  0% {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.animate-pop {
+  animation: bw-pop 200ms ease-out;
+}
