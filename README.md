@@ -29,63 +29,76 @@ supabase/
 | URL | `https://qmxnojqnpeqokafitkyd.supabase.co` |
 | Publishable key (safe for browsers) | `sb_publishable_dewvbHugpt_dRmT2YnBrwQ_Xy8sUvcw` |
 | Dashboard | https://supabase.com/dashboard/project/qmxnojqnpeqokafitkyd |
-| Seeded college slug | `demo` (Demo Institute of Technology) |
+| Colleges | `jce` (Jain College of Engineering), `demo` (its demo twin) |
 
 All migrations in `supabase/migrations` are applied to the hosted project except the `batchwise-cleanup` cron job
 (see go-live step 3). Both Edge Functions are deployed. The security advisor reports no issues beyond the expected
 "RLS enabled, no policy" notice on the two private tables that only definer functions touch.
 
+## Jain College of Engineering setup
+
+The app is branded for **Jain College of Engineering, Belagavi** (slug `jce`; logo in `apps/web/public/college-logo.png`).
+
+- **Sign in:** email + password (the email the college registered, e.g. `@gmail.com`).
+- **Activate (first time):** USN (e.g. `2JI24CS109`) → the email on record for that USN → 6-digit code sent by
+  Resend → create password + confirm. The USN gives the batch (`24` → 2024) and branch (`CS`, `CI`, `CV`, `ME`, `EC`, `EE`).
+- **Admins add students** in Admin → Students, by CSV (`usn,email` is enough) or one at a time (USN + email).
+  Students set their own password; nobody else ever sees it.
+- **Subjects** follow the VTU 2022 scheme (e.g. `BCS403` Database Management Systems); edit them in Admin → Subjects.
+
 ## Demo accounts
 
-The `demo` college has three ready-made accounts (password for all: `BatchWise@Demo2026`). The login page shows
-one-tap buttons for them whenever `NEXT_PUBLIC_COLLEGE_SLUG=demo`, and never for any other college.
+A separate `demo` college ("Jain College of Engineering (Demo)") has three ready-made accounts, so the demo never
+touches real student data. Password for all: `BatchWise@Demo2026`. The login page lists them unless
+`NEXT_PUBLIC_SHOW_DEMO_LOGINS=false`.
 
-| Role | College ID | Name | Use it to |
+| Role | Email | USN | Use it to |
 |---|---|---|---|
-| Junior (1st year) | `1DM25CS001` | Riya Sharma | ask questions (one anonymous), accept answers |
-| Senior (4th year) | `1DM23CS042` | Arjun Nair | answer questions, see For you, earn points |
-| College admin | `1DM23CS100` | Demo Admin | admin console, roster import, roles, moderation |
+| Junior (1st year) | `riya.junior@example.com` | `2JI25CS001` | ask questions (one anonymous), accept answers |
+| Senior (4th year) | `arjun.senior@example.com` | `2JI23CS042` | answer questions, see For you, earn points |
+| College admin | `admin@example.com` | `2JI23CS100` | admin console, CSV import, roles, moderation |
 
-They come with a few sample questions and answers (`supabase/demo_accounts.sql`, also used by local
-`supabase start`). Because the password is public, anyone can sign in as the demo admin and change the demo
-college's data — fine for a showcase, never for a real college. Before launching for a real college, point the app
-at that college's slug and delete the demo users (Authentication → Users, the three `@demo.edu.in` accounts).
+`@example.com` is a reserved domain, so no email ever goes to a real inbox. Seed: `supabase/demo_accounts.sql`.
+Because the password is public, anyone can change the demo college's data — hide the panel and delete these three
+users (Authentication → Users) when you no longer need the showcase.
 
 ## Go-live checklist (needs you)
 
 1. **Edge Function secrets** — Dashboard → Edge Functions → Secrets:
-   - `OTP_PEPPER` (required): a random string of 32+ characters, e.g. `openssl rand -hex 32`. Activation and reset
-     return "not configured" until it is set.
-   - `RESEND_API_KEY` and `EMAIL_FROM` (required for real users), e.g. `Batch Wise <no-reply@your-domain>` on a
-     domain verified in Resend. For a dry run without email, set `DEV_OTP_LOG=true` and read codes from the `auth`
-     function logs — remove it before launch.
+   - `RESEND_API_KEY` (required): activation and reset codes are emailed through Resend. Until it is set, those
+     screens say "Email delivery is not configured yet".
+   - `EMAIL_FROM` (recommended): e.g. `JCE Batch Wise <no-reply@your-domain>` on a domain verified in Resend.
+     Without a verified domain Resend only delivers from `onboarding@resend.dev` **to your own Resend account
+     email**, so students would not receive codes.
+   - `OTP_PEPPER` (optional): codes are hashed with the project's secret key unless you set your own pepper.
    - `ANTHROPIC_API_KEY` (optional): enables "Draft with AI" (model `claude-opus-5-5`, low effort, server-side
      refusal fallback on, 10 drafts per user per day).
-   - `TURNSTILE_SECRET` (optional, recommended): CAPTCHA on activation/reset and after 5 failed logins. Set
+   - `TURNSTILE_SECRET` (optional, recommended): CAPTCHA on the send-code steps. Set
      `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in the web app too.
-   - `ALLOWED_ORIGINS`: your web origin(s), comma-separated, e.g. `https://batchwise.app`.
+   - `ALLOWED_ORIGINS`: your web origin(s), comma-separated, e.g. `https://batchwise.vercel.app`.
 2. **Auth settings** — Dashboard → Authentication:
    - Turn **off** "Allow new users to sign up". Accounts are created only by the `auth` function after roster + OTP
      checks. (An orphan sign-up could not read anything anyway, because every policy needs a profile.)
    - Set the Site URL to your web origin. Minimum password length 10.
    - On a paid plan, enable leaked-password protection and MFA for moderators.
-3. **Cleanup job** — run `supabase/migrations/20261011060000_scheduled_jobs.sql` in the SQL editor (or
+3. **Cleanup job** — run `supabase/migrations/20261011120000_scheduled_jobs.sql` in the SQL editor (or
    `supabase db push`). The hourly re-routing and nightly alumni-sync jobs are already scheduled; the nightly cleanup
    of expired OTPs, rate-limit rows and old read notifications was not created because the Supabase connector holds
    statements containing `DELETE` for interactive approval.
-4. **Your college** — rename the seeded college (or insert a new one and set `NEXT_PUBLIC_COLLEGE_SLUG`), and adjust
-   departments/subjects in the admin console once you have an admin.
-5. **First admin** — in the SQL editor add yourself to the roster, activate in the app, then promote yourself:
+4. **Your college** — Jain College of Engineering (`jce`) is seeded with VTU branches and subjects. Adjust them in
+   the admin console once you have an admin.
+5. **First JCE admin** — add yourself in the SQL editor, activate in the app with your USN, then promote yourself:
    ```sql
    insert into roster (college_id, roll_no, full_name, college_email, department_id, join_year)
-   select c.id, 'YOURROLLNO', 'Your Name', 'you@college.edu.in', d.id, 2023
-   from colleges c join departments d on d.college_id = c.id and d.code = 'CSE' where c.slug = 'demo';
+   select c.id, '2JI24CS109', 'Your Name', 'you@gmail.com', d.id, 2024
+   from colleges c join departments d on d.college_id = c.id and d.code = 'CS' where c.slug = 'jce';
    -- after activating:
-   update profiles set role = 'college_admin' where roll_no = 'YOURROLLNO';
+   update profiles set role = 'college_admin' where roll_no = '2JI24CS109';
    ```
-   From then on, upload the roster CSV and appoint moderators from **Admin**.
+   From then on, add students and appoint moderators from **Admin**.
 6. **Deploy the web app** — e.g. Vercel with root directory `apps/web` and env vars `NEXT_PUBLIC_SUPABASE_URL`,
-   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_COLLEGE_SLUG` (and the Turnstile site key).
+   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_COLLEGE_SLUG=jce` (plus `NEXT_PUBLIC_SHOW_DEMO_LOGINS` and the
+   Turnstile site key if used).
 7. **Before college-wide launch** — move the Supabase org to a paid plan (free projects pause after inactivity), and
    confirm the anti-ragging helpline number in `lib/constants.ts` against antiragging.in.
 
@@ -112,8 +125,9 @@ pgTAP suite against a local Supabase stack.
 
 ## Security model
 
-- **Identity:** students log in with college ID + a Batch Wise password created after an OTP is sent to the college
-  email on the roster. The college portal password is never asked for. OTPs are SHA-256 hashed with a pepper,
+- **Identity:** students activate with their USN, prove they own the email the college registered (a code sent by
+  Resend), set a Batch Wise password, then sign in with email + password. The college portal password is never
+  asked for. OTPs are SHA-256 hashed with a pepper,
   single use, 10-minute expiry, 5 attempts; all auth endpoints are rate limited per IP and per roll number, and
   login errors are generic.
 - **RLS everywhere**, scoped to the viewer's college through `private.my_college()` (read from `profiles`, never

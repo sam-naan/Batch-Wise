@@ -40,15 +40,29 @@ export function parseCsv(text: string): string[][] {
   return rows.filter((r) => r.some((cell) => cell.trim() !== ''));
 }
 
-export const ROSTER_COLUMNS = ['roll_no', 'full_name', 'college_email', 'dept_code', 'join_year', 'status'] as const;
+export const ROSTER_COLUMNS = ['roll_no', 'college_email', 'full_name', 'dept_code', 'join_year', 'status'] as const;
+/** Only USN and email are required; year and branch are read from the USN. */
+const REQUIRED_COLUMNS = ['roll_no', 'college_email'] as const;
+const COLUMN_ALIASES: Record<string, string> = {
+  usn: 'roll_no',
+  email: 'college_email',
+  email_id: 'college_email',
+  name: 'full_name',
+  branch: 'dept_code',
+  department: 'dept_code',
+  year: 'join_year',
+};
 export type RosterRow = Record<(typeof ROSTER_COLUMNS)[number], string>;
 
 /** Maps a parsed CSV (with header row) onto roster rows; header names are case- and space-insensitive. */
 export function toRosterRows(table: string[][]): { rows: RosterRow[]; missing: string[] } {
   const [header, ...body] = table;
   if (!header) return { rows: [], missing: [...ROSTER_COLUMNS] };
-  const keys = header.map((h) => h.trim().toLowerCase().replace(/[\s-]+/g, '_'));
-  const missing = ROSTER_COLUMNS.filter((c) => c !== 'status' && c !== 'college_email' && !keys.includes(c));
+  const keys = header.map((h) => {
+    const key = h.trim().toLowerCase().replace(/[\s-]+/g, '_');
+    return COLUMN_ALIASES[key] ?? key;
+  });
+  const missing = REQUIRED_COLUMNS.filter((c) => !keys.includes(c));
   const rows = body.map((cells) => {
     const entry = Object.fromEntries(ROSTER_COLUMNS.map((c) => [c, ''])) as RosterRow;
     keys.forEach((key, i) => {

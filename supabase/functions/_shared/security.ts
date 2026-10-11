@@ -1,6 +1,7 @@
 // OTP, CAPTCHA, password strength and email delivery for the auth flows.
 import zxcvbn from 'npm:zxcvbn@4.4.2';
 import { HttpError } from './http.ts';
+import { secretKey } from './supabase.ts';
 
 const encoder = new TextEncoder();
 
@@ -20,10 +21,8 @@ export function generateOtp(): string {
 }
 
 export function hashOtp(rosterId: number, purpose: 'activate' | 'reset', code: string): Promise<string> {
-  const pepper = Deno.env.get('OTP_PEPPER');
-  if (!pepper || pepper.length < 32) {
-    throw new HttpError(503, 'Sign-up is not configured yet. Please contact your college admin.', 'otp_unconfigured');
-  }
+  // OTP_PEPPER is optional; the project's secret key (never sent to clients) is the fallback pepper.
+  const pepper = Deno.env.get('OTP_PEPPER') || secretKey;
   return sha256Hex(`${pepper}:${purpose}:${rosterId}:${code}`);
 }
 
@@ -103,7 +102,7 @@ export async function sendOtpEmail(opts: {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      from: Deno.env.get('EMAIL_FROM') ?? 'Batch Wise <no-reply@batchwise.app>',
+      from: Deno.env.get('EMAIL_FROM') || 'Batch Wise <onboarding@resend.dev>',
       to: [opts.to],
       subject,
       text: textBody,

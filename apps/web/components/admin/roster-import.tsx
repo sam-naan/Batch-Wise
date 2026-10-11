@@ -10,8 +10,7 @@ import { createClient } from '@/lib/supabase/client';
 
 type ImportResult = { inserted: number; updated: number; errors: { row: number; roll_no?: string; error: string }[] };
 
-const TEMPLATE =
-  'roll_no,full_name,college_email,dept_code,join_year,status\n1DM23CS001,Asha Rao,asha.cs23@demo.edu.in,CSE,2023,active\n';
+const TEMPLATE = 'usn,email\n2JI24CS109,student.name@gmail.com\n2JI25CV001,another.student@gmail.com\n';
 const CHUNK = 1000;
 
 export function RosterImport() {
@@ -69,8 +68,9 @@ export function RosterImport() {
         </a>
       </div>
       <p className="text-sm text-muted">
-        Columns: <span className="font-mono">{ROSTER_COLUMNS.join(', ')}</span>. Existing roll numbers are updated; activated accounts keep
-        their login. Status is active, alumni or left.
+        Only <span className="font-mono">usn</span> and <span className="font-mono">email</span> are needed. Batch year and branch are read
+        from the USN (2JI<b>24CS</b>109). Optional columns: <span className="font-mono">name, status</span> (active, alumni or left).
+        Existing USNs are updated.
       </p>
       {rows.length ? (
         <div className="space-y-3">

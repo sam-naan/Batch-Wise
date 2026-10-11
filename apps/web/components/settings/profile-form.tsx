@@ -96,7 +96,7 @@ export function ProfileForm({
       <Checkbox
         checked={showRoll}
         onChange={(e) => setShowRoll(e.target.checked)}
-        label={`Show my college ID (${rollNo}) on my profile`}
+        label={`Show my USN (${rollNo}) on my profile`}
         hint="Off by default. Only students of your college can see profiles."
       />
       <div className="flex justify-end">

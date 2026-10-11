@@ -20,7 +20,7 @@ function key(jsonVar: string, legacyVar: string): string {
   return legacy;
 }
 
-const secretKey = key('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY');
+export const secretKey = key('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY');
 const publishableKey = key('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY');
 const options = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
 

@@ -1,10 +1,11 @@
 -- Batch Wise demo accounts for the `demo` college (also applied to the hosted project).
--- Password for all three: BatchWise@Demo2026. The login page offers them only when
--- NEXT_PUBLIC_COLLEGE_SLUG=demo. Never load this file into a real college's project.
+-- Password for all three: BatchWise@Demo2026. They sign in with their email (@example.com, a reserved domain
+-- that never receives mail). They live in the separate `demo` college, so they never see real JCE data.
+-- The login page lists them unless NEXT_PUBLIC_SHOW_DEMO_LOGINS=false.
 do $$
 declare
   v_college bigint := (select id from public.colleges where slug = 'demo');
-  v_cse bigint := (select id from public.departments where college_id = v_college and code = 'CSE');
+  v_cse bigint := (select id from public.departments where college_id = v_college and code = 'CS');
   v_pw text := 'BatchWise@Demo2026';
   r record;
   v_roster bigint;
@@ -14,9 +15,9 @@ declare
 begin
   for r in
     select * from (values
-      ('d3000000-0000-4000-8000-000000000001'::uuid, '1DM25CS001', 'Riya Sharma', 'riya.cs25@demo.edu.in',  2025),
-      ('d3000000-0000-4000-8000-000000000002'::uuid, '1DM23CS042', 'Arjun Nair',  'arjun.cs23@demo.edu.in', 2023),
-      ('d3000000-0000-4000-8000-000000000003'::uuid, '1DM23CS100', 'Demo Admin',  'admin.cs23@demo.edu.in', 2023)
+      ('d3000000-0000-4000-8000-000000000001'::uuid, '2JI25CS001', 'Riya Sharma', 'riya.junior@example.com',  2025),
+      ('d3000000-0000-4000-8000-000000000002'::uuid, '2JI23CS042', 'Arjun Nair',  'arjun.senior@example.com', 2023),
+      ('d3000000-0000-4000-8000-000000000003'::uuid, '2JI23CS100', 'Demo Admin',  'admin@example.com',        2023)
     ) as t(id, roll, name, email, yr)
   loop
     insert into public.roster (college_id, roll_no, full_name, college_email, department_id, join_year)
@@ -50,7 +51,7 @@ begin
   insert into public.profile_subjects (profile_id, subject_id, can_help)
   select v_arjun, s.id, true from public.subjects s
   where s.college_id = v_college
-    and s.name in ('Database Management Systems', 'Operating Systems', 'Data Structures', 'Placements', 'Internships')
+    and s.name in ('Database Management Systems', 'Operating Systems', 'Data Structures and Applications', 'Placements', 'Internships')
   on conflict do nothing;
 
   -- Sample Q&A (once).

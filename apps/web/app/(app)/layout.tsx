@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { BottomNav, Sidebar } from '@/components/shell/nav';
 import { NotificationBell } from '@/components/shell/notification-bell';
 import { SignOutButton } from '@/components/shell/sign-out-button';
+import { CollegeBrand } from '@/components/college-brand';
 import { Logo } from '@/components/logo';
 import { isAdmin, isMod } from '@/lib/constants';
 import { getViewer } from '@/lib/session';
@@ -14,7 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <main id="main" className="mx-auto max-w-md space-y-4 px-4 py-16 text-center">
         <Logo />
         <h1 className="text-2xl font-bold">Your account is not set up yet</h1>
-        <p className="text-muted">Sign out and activate your account with your college ID.</p>
+        <p className="text-muted">Sign out and activate your account with your USN.</p>
         <SignOutButton />
       </main>
     );
@@ -38,8 +39,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       />
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-bg/95 px-4 backdrop-blur lg:justify-end lg:px-8">
-          <Link href="/" className="lg:hidden" aria-label="Batch Wise home">
-            <Logo />
+          <Link href="/" className="min-w-0 lg:hidden" aria-label="Home">
+            <CollegeBrand />
           </Link>
           <NotificationBell userId={viewer.id} initialUnread={count ?? 0} />
         </header>

@@ -22,7 +22,12 @@ describe('toRosterRows', () => {
     expect(missing).toEqual([]);
     expect(rows[0]).toMatchObject({ roll_no: '1RV23CS001', full_name: 'Asha Rao', dept_code: 'CSE', status: '' });
   });
+  it('accepts the short USN + email format', () => {
+    const { rows, missing } = toRosterRows(parseCsv('USN,Email\n2JI24CS109,asha@gmail.com'));
+    expect(missing).toEqual([]);
+    expect(rows[0]).toMatchObject({ roll_no: '2JI24CS109', college_email: 'asha@gmail.com', full_name: '' });
+  });
   it('flags required columns that are absent', () => {
-    expect(toRosterRows(parseCsv('roll_no,full_name\nA,B')).missing).toEqual(['dept_code', 'join_year']);
+    expect(toRosterRows(parseCsv('usn,full_name\nA,B')).missing).toEqual(['college_email']);
   });
 });

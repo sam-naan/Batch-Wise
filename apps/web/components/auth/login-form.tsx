@@ -1,49 +1,74 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field, FormError, Input } from '@/components/ui/field';
 import { DEMO_ACCOUNTS, DEMO_PASSWORD, showDemoLogins } from '@/lib/demo';
-import { Turnstile } from './turnstile';
-import { safeNext, useAuthCall } from './use-auth-call';
+import { createClient } from '@/lib/supabase/client';
+import { safeNext } from './use-auth-call';
 
 export function LoginForm({ next }: { next?: string }) {
-  const { call, pending, error, goTo } = useAuthCall();
-  const [rollNo, setRollNo] = useState('');
+  const router = useRouter();
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  async function signIn(id: string, secret: string) {
-    const result = await call('login', { roll_no: id, password: secret, captcha_token: captcha });
-    if (result) goTo(safeNext(next));
+  async function signIn(address: string, secret: string) {
+    setPending(true);
+    setError(null);
+    try {
+      const { error: authError } = await createClient().auth.signInWithPassword({
+        email: address.trim().toLowerCase(),
+        password: secret,
+      });
+      if (authError) {
+        setError(
+          authError.status === 429
+            ? 'Too many attempts. Wait a few minutes and try again.'
+            : 'Email or password is wrong. Try again or reset your password.',
+        );
+        return;
+      }
+      router.replace(safeNext(next));
+      router.refresh();
+    } catch {
+      setError('Network error. Check your connection and try again.');
+    } finally {
+      setPending(false);
+    }
   }
 
-  async function onSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    await signIn(rollNo, password);
-  }
-
-  async function signInAsDemo(id: string) {
-    setRollNo(id);
+  async function signInAsDemo(address: string) {
+    setEmail(address);
     setPassword(DEMO_PASSWORD);
-    await signIn(id, DEMO_PASSWORD);
+    await signIn(address, DEMO_PASSWORD);
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        signIn(email, password);
+      }}
+      className="space-y-4"
+      noValidate
+    >
       <FormError message={error} />
-      <Field label="College ID" htmlFor="roll_no" hint="Your roll number or USN, e.g. 1RV23CS001">
+      <Field label="Email" htmlFor="email" hint="The email your college registered for you, e.g. yourname@gmail.com">
         <Input
-          id="roll_no"
-          name="username"
+          id="email"
+          type="email"
+          name="email"
+          inputMode="email"
           autoComplete="username"
-          autoCapitalize="characters"
+          autoCapitalize="none"
           spellCheck={false}
           required
-          value={rollNo}
-          onChange={(e) => setRollNo(e.target.value.toUpperCase())}
-          className="font-mono uppercase"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
         />
       </Field>
       <Field
@@ -64,8 +89,7 @@ export function LoginForm({ next }: { next?: string }) {
           onChange={(e) => setPassword(e.target.value)}
         />
       </Field>
-      <Turnstile onToken={setCaptcha} />
-      <Button type="submit" className="w-full" loading={pending} disabled={!rollNo || !password}>
+      <Button type="submit" className="w-full" loading={pending} disabled={!email || !password}>
         Sign in
       </Button>
       {showDemoLogins ? (
@@ -78,20 +102,20 @@ export function LoginForm({ next }: { next?: string }) {
           </p>
           <ul className="grid gap-2">
             {DEMO_ACCOUNTS.map((account) => (
-              <li key={account.rollNo}>
+              <li key={account.email}>
                 <button
                   type="button"
                   disabled={pending}
-                  onClick={() => signInAsDemo(account.rollNo)}
+                  onClick={() => signInAsDemo(account.email)}
                   className="flex w-full items-center justify-between gap-3 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2 text-left transition hover:border-indigo disabled:opacity-60"
                 >
                   <span className="min-w-0">
                     <span className="block text-sm font-bold">
                       {account.label} · {account.name}
                     </span>
-                    <span className="block text-xs text-muted">{account.detail}</span>
+                    <span className="block truncate font-mono text-xs text-muted">{account.email}</span>
                   </span>
-                  <span className="font-mono text-xs whitespace-nowrap text-indigo">{account.rollNo}</span>
+                  <span className="font-mono text-xs whitespace-nowrap text-indigo">{account.usn}</span>
                 </button>
               </li>
             ))}

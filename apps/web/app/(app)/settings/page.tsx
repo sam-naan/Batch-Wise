@@ -44,7 +44,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <dd className="font-bold">{viewer.college.name}</dd>
           </div>
           <div>
-            <dt className="text-muted">College ID</dt>
+            <dt className="text-muted">USN</dt>
             <dd className="font-mono">{viewer.roll_no}</dd>
           </div>
           <div>
@@ -60,7 +60,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </dd>
           </div>
         </dl>
-        <p className="mt-3 text-xs text-muted">Batch and department come from your college roster. Ask your department coordinator to fix mistakes.</p>
+        <p className="mt-3 text-xs text-muted">Batch and branch come from your USN on the college list. Ask your department coordinator to fix mistakes.</p>
       </Card>
 
       <Card className="p-5">

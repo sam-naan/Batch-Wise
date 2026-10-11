@@ -165,6 +165,20 @@ export type Database = {
           urgent: boolean
         }[]
       }
+      get_roster_page: {
+        Args: { p_limit?: number; p_search?: string }
+        Returns: {
+          activated_at: string
+          college_email: string
+          created_at: string
+          department_code: string
+          full_name: string
+          id: number
+          join_year: number
+          roll_no: string
+          status: string
+        }[]
+      }
       import_roster: { Args: { p_rows: Json }; Returns: Json }
       is_my_question: { Args: { p_question_id: number }; Returns: boolean }
       match_questions: {

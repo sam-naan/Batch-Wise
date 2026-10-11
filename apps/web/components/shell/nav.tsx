@@ -16,7 +16,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/components/ui/cn';
-import { Logo } from '@/components/logo';
+import { SignOutButton } from './sign-out-button';
+import { CollegeBrand } from '@/components/college-brand';
 
 type Item = { href: string; label: string; icon: LucideIcon; match?: (path: string) => boolean };
 
@@ -39,10 +40,9 @@ export function Sidebar({ profileHref, showMod, showAdmin, collegeName }: NavPro
   ];
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line px-3 py-5 lg:flex">
-      <Link href="/" className="px-2" aria-label="Batch Wise home">
-        <Logo />
+      <Link href="/" className="px-1" aria-label={`${collegeName} home`}>
+        <CollegeBrand />
       </Link>
-      <p className="mt-1 truncate px-2 text-xs text-muted">{collegeName}</p>
       <Link
         href="/ask"
         className="mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-accent font-bold text-accent-ink hover:brightness-95"
@@ -68,6 +68,9 @@ export function Sidebar({ profileHref, showMod, showAdmin, collegeName }: NavPro
           );
         })}
       </nav>
+      <div className="mt-auto pt-4">
+        <SignOutButton />
+      </div>
     </aside>
   );
 }

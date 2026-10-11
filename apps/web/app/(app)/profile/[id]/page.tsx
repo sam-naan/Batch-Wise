@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CircleCheck } from 'lucide-react';
 import { ReportButton } from '@/components/qa/report-dialog';
+import { ProfileMenu } from '@/components/shell/profile-menu';
 import { Avatar } from '@/components/ui/avatar';
 import { ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -64,7 +65,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
               <BatchChip joinYear={profile.join_year} alumni={profile.role === 'alumni'} />
               {department ? <span className="text-sm text-muted">{department.name}</span> : null}
               {profile.role !== 'student' && profile.role !== 'alumni' ? <Pill tone="indigo">{ROLE_LABELS[profile.role]}</Pill> : null}
-              {profile.public_roll_no ? <span className="font-mono text-xs text-muted">{profile.public_roll_no}</span> : null}
+              {profile.public_roll_no ? <span className="font-mono text-xs text-muted">USN {profile.public_roll_no}</span> : null}
             </div>
             {profile.bio ? <p className="mt-3 max-w-prose">{profile.bio}</p> : null}
           </div>
@@ -90,6 +91,8 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
           ))}
         </dl>
       </Card>
+
+      {own ? <ProfileMenu role={viewer.role} /> : null}
 
       <section className="space-y-2">
         <h2 className="text-lg font-bold">Can help with</h2>

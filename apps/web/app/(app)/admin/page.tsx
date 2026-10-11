@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation';
 import { DepartmentForm, SubjectForm } from '@/components/admin/catalog-forms';
 import { RoleManager } from '@/components/admin/role-manager';
 import { RosterImport } from '@/components/admin/roster-import';
+import { RosterList } from '@/components/admin/roster-list';
+import { RosterManualAdd } from '@/components/admin/roster-manual';
 import { Card, PageHeader } from '@/components/ui/card';
 import { cn } from '@/components/ui/cn';
 import { isAdmin } from '@/lib/constants';
@@ -15,15 +17,17 @@ export const metadata: Metadata = { title: 'Admin' };
 
 type Stats = Record<string, number | null>;
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ roster?: string }> }) {
+  const { roster: rosterSearch } = await searchParams;
   const viewer = await requireViewer();
   if (!isAdmin(viewer.role)) redirect('/');
   const supabase = await createClient();
-  const [{ data: statsData }, departments, subjects, { data: audit }] = await Promise.all([
+  const [{ data: statsData }, departments, subjects, { data: audit }, { data: roster }] = await Promise.all([
     supabase.rpc('get_admin_stats'),
     getDepartments(),
     getSubjects(),
     supabase.from('audit_log').select('id, action, target, created_at').order('created_at', { ascending: false }).limit(15),
+    supabase.rpc('get_roster_page', { p_search: rosterSearch?.slice(0, 60) || undefined, p_limit: 30 }),
   ]);
   const s = (statsData ?? {}) as Stats;
   const activationPct = s.roster_total ? Math.round(((s.activated ?? 0) / s.roster_total) * 100) : 0;
@@ -57,10 +61,26 @@ export default async function AdminPage() {
         </dl>
       </section>
 
-      <Card className="p-5">
-        <h2 className="mb-1 text-lg font-bold">Roster</h2>
-        <p className="mb-4 text-sm text-muted">Only students on the roster can activate an account.</p>
-        <RosterImport />
+      <Card className="space-y-5 p-5" id="roster">
+        <div>
+          <h2 className="mb-1 text-lg font-bold">Students</h2>
+          <p className="text-sm text-muted">
+            Only students listed here can activate. They enter their USN, confirm this email with a code, and set their own
+            password.
+          </p>
+        </div>
+        <section className="space-y-3">
+          <h3 className="font-sans font-bold">Import a CSV</h3>
+          <RosterImport />
+        </section>
+        <section className="space-y-3 border-t border-line pt-5">
+          <h3 className="font-sans font-bold">Add one student</h3>
+          <RosterManualAdd />
+        </section>
+        <section className="space-y-3 border-t border-line pt-5">
+          <h3 className="font-sans font-bold">Roster</h3>
+          <RosterList rows={roster ?? []} search={rosterSearch} />
+        </section>
       </Card>
 
       <Card className="p-5">

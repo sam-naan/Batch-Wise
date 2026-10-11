@@ -16,7 +16,7 @@ jobs:
       NEXT_TELEMETRY_DISABLED: 1
       NEXT_PUBLIC_SUPABASE_URL: https://qmxnojqnpeqokafitkyd.supabase.co
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_ci_placeholder' }}
-      NEXT_PUBLIC_COLLEGE_SLUG: demo
+      NEXT_PUBLIC_COLLEGE_SLUG: jce
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
