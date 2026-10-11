@@ -28,11 +28,12 @@ export const viewport: Viewport = {
 // Applies the saved theme before first paint to avoid a flash.
 const themeScript = `try{var t=localStorage.getItem('bw-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}`;
 
-// Plays the logo intro on every full page load (opening or refreshing the app), unless the visitor prefers
-// reduced motion. It waits in its first frame ('wait') until <Splash /> has hydrated, so a slow load can't eat
-// into it, then plays in full ('play'). The flag is cleared after it has finished so in-app navigation
-// animates without the intro delay.
-const splashScript = `try{var d=document.documentElement;if(!matchMedia('(prefers-reduced-motion: reduce)').matches){d.dataset.splash='wait';setTimeout(function(){if(d.dataset.splash==='wait')d.dataset.splash='play'},4000);addEventListener('animationend',function(e){if(e.animationName==='splash-out')setTimeout(function(){delete d.dataset.splash},1200)});setTimeout(function(){delete d.dataset.splash},12000)}}catch(e){}`;
+// Plays the logo intro on every full page load (opening or refreshing the app). It waits in its first frame
+// ('wait') until <Splash /> has hydrated, so a slow load can't eat into it, then plays in full ('play').
+// window.__bwIntro is the source of truth: if React has to re-render the document (a hydration mismatch, or a
+// browser extension editing the page) it strips attributes from <html>, and <Splash /> restores them.
+// The flag is cleared once the intro has faded out, so in-app navigation animates without the intro delay.
+const splashScript = `try{var d=document.documentElement,w=window;w.__bwIntro='wait';d.dataset.splash='wait';var play=function(){if(w.__bwIntro==='wait'){w.__bwIntro='play';d.dataset.splash='play'}},done=function(){w.__bwIntro='done';delete d.dataset.splash};w.__bwPlayIntro=play;setTimeout(play,4000);setTimeout(done,12000);addEventListener('animationend',function(e){if(e.animationName==='splash-out')setTimeout(done,1200)})}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

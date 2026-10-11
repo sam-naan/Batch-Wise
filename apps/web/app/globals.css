@@ -551,9 +551,10 @@ html[data-splash='wait'] *::after {
   html {
     scroll-behavior: auto;
   }
-  *,
-  *::before,
-  *::after {
+  /* Everything stops moving except the brief logo intro, which plays for everyone. */
+  :not(.splash, .splash *),
+  :not(.splash, .splash *)::before,
+  :not(.splash, .splash *)::after {
     animation: none !important;
     transition-duration: 0.01ms !important;
   }

@@ -26,6 +26,13 @@ export function batchLabel(joinYear: number, opts: { alumni?: boolean; now?: Dat
   return `Batch '${short} · ${ordinal(year)} yr`;
 }
 
+const IST_OFFSET_MS = 5.5 * 3_600_000;
+
+/** Midnight in India (IST, no DST) for the given instant, so server (UTC) and browser agree on "today". */
+export function startOfDayIST(now: Date = new Date()): Date {
+  return new Date(Math.floor((now.getTime() + IST_OFFSET_MS) / 86_400_000) * 86_400_000 - IST_OFFSET_MS);
+}
+
 export function timeAgo(iso: string, now: Date = new Date()): string {
   const then = new Date(iso);
   const seconds = Math.round((now.getTime() - then.getTime()) / 1000);

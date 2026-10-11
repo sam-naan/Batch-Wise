@@ -82,7 +82,7 @@ export function ReportCard({ item }: { item: QueueItem }) {
           {item.report_count} report{item.report_count === 1 ? '' : 's'}
         </Pill>
         {item.is_hidden ? <Pill tone="warn">Hidden</Pill> : null}
-        <span className={cn('font-mono text-xs', overdue ? 'font-bold text-danger' : 'text-muted')}>
+        <span className={cn('font-mono text-xs', overdue ? 'font-bold text-danger' : 'text-muted')} suppressHydrationWarning>
           First reported {timeAgo(item.first_reported_at)}
           {overdue ? ' · over 4 h SLA' : ''}
         </span>

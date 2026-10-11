@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { batchLabel, initials, ordinal, semesterLabel, timeAgo, yearOfStudy } from './format';
+import { batchLabel, initials, ordinal, semesterLabel, startOfDayIST, timeAgo, yearOfStudy } from './format';
 
 const oct2026 = new Date('2026-10-11T10:00:00+05:30');
 const mar2027 = new Date('2027-03-01T10:00:00+05:30');
@@ -37,5 +37,15 @@ describe('time and semester formatting', () => {
   it('builds initials', () => {
     expect(initials('Asha Rao')).toBe('AR');
     expect(initials('  priya ')).toBe('P');
+  });
+});
+
+describe('startOfDayIST', () => {
+  it('returns IST midnight regardless of the runtime timezone', () => {
+    // 2026-10-11 02:00 IST is 2026-10-10 20:30 UTC: "today" in India started at 2026-10-10 18:30 UTC.
+    expect(startOfDayIST(new Date('2026-10-10T20:30:00Z')).toISOString()).toBe('2026-10-10T18:30:00.000Z');
+    // 2026-10-11 23:59 IST is still the same Indian day.
+    expect(startOfDayIST(new Date('2026-10-11T18:29:00Z')).toISOString()).toBe('2026-10-10T18:30:00.000Z');
+    expect(startOfDayIST(new Date('2026-10-11T18:30:00Z')).toISOString()).toBe('2026-10-11T18:30:00.000Z');
   });
 });

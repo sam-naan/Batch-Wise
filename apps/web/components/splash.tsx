@@ -8,6 +8,13 @@ const WORD = [
   ['W', 'i', 's', 'e'],
 ] as const;
 
+declare global {
+  interface Window {
+    __bwIntro?: 'wait' | 'play' | 'done';
+    __bwPlayIntro?: () => void;
+  }
+}
+
 /**
  * Intro shown each time the app is opened or refreshed (see the inline script in app/layout.tsx). The animation
  * is pure CSS and hidden unless <html data-splash> is set. It is held at its first frame until this component
@@ -16,10 +23,16 @@ const WORD = [
 export function Splash() {
   useEffect(() => {
     const root = document.documentElement;
+    // If React re-rendered the document it removed the attributes the head scripts set: put them back.
+    if (window.__bwIntro && window.__bwIntro !== 'done' && !root.dataset.splash) root.dataset.splash = window.__bwIntro;
+    try {
+      const theme = localStorage.getItem('bw-theme');
+      if ((theme === 'light' || theme === 'dark') && root.dataset.theme !== theme) root.dataset.theme = theme;
+    } catch {
+      // storage unavailable: system theme
+    }
     let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => {
-        if (root.dataset.splash === 'wait') root.dataset.splash = 'play';
-      });
+      frame = requestAnimationFrame(() => window.__bwPlayIntro?.());
     });
     return () => cancelAnimationFrame(frame);
   }, []);

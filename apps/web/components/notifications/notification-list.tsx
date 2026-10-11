@@ -6,15 +6,16 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/components/ui/cn';
-import { timeAgo } from '@/lib/format';
+import { startOfDayIST, timeAgo } from '@/lib/format';
 import { notificationText } from '@/lib/notifications';
 import { createClient } from '@/lib/supabase/client';
 
 type Row = { id: number; type: string; payload: Record<string, unknown>; read_at: string | null; created_at: string };
 
 function group(rows: Row[]) {
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
+  // A fixed timezone, not the runtime's: the server renders in UTC and the browser in IST, and both must
+  // put each row in the same group or hydration fails.
+  const startOfToday = startOfDayIST();
   return {
     today: rows.filter((r) => new Date(r.created_at) >= startOfToday),
     earlier: rows.filter((r) => new Date(r.created_at) < startOfToday),
@@ -59,7 +60,9 @@ export function NotificationList({ initial }: { initial: Row[] }) {
                     <span aria-hidden className={cn('mt-2 size-2 shrink-0 rounded-full', row.read_at ? 'bg-transparent' : 'bg-accent')} />
                     <span className="min-w-0 flex-1">
                       <span className={cn('block', !row.read_at && 'font-bold')}>{text}</span>
-                      <span className="font-mono text-xs text-muted">{timeAgo(row.created_at)}</span>
+                      <span className="font-mono text-xs text-muted" suppressHydrationWarning>
+                        {timeAgo(row.created_at)}
+                      </span>
                     </span>
                     {!row.read_at ? <span className="sr-only">Unread</span> : null}
                   </Link>
