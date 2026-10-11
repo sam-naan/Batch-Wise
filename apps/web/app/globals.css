@@ -449,7 +449,7 @@ body::after {
 }
 
 /*
- * Intro splash, played each time the app is opened (the head script sets <html data-splash>).
+ * Intro splash, played each time the app is opened or refreshed (the head script sets <html data-splash>).
  * Timeline: columns rise 0.1-0.9s, the cap lands ~1s, the name assembles letter by letter, the tagline
  * follows, then the whole shot zooms through and the page builds in underneath it.
  */
@@ -496,11 +496,12 @@ html[data-splash] .splash {
     var(--bg);
   animation: splash-out 0.55s var(--ease-out) 2.4s forwards;
 }
-html[data-splash='skip'] {
-  --intro: 0.1s;
-}
-html[data-splash='skip'] .splash {
-  animation: splash-out 0.28s var(--ease-out) forwards;
+/* While the app is still loading, hold every animation at its first frame so the intro and the page
+   build-in start together, from the beginning, once the page is ready. */
+html[data-splash='wait'] *,
+html[data-splash='wait'] *::before,
+html[data-splash='wait'] *::after {
+  animation-play-state: paused !important;
 }
 .splash-inner {
   animation: splash-through 0.55s cubic-bezier(0.7, 0, 0.84, 0) 2.3s forwards;

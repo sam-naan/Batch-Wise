@@ -1,3 +1,6 @@
+'use client';
+
+import { useEffect } from 'react';
 import { BrandMark } from './logo';
 
 const WORD = [
@@ -6,10 +9,21 @@ const WORD = [
 ] as const;
 
 /**
- * Intro shown each time the app is opened (see the inline script in app/layout.tsx). Pure CSS: it is hidden
- * unless <html data-splash> is set, then plays and fades itself out. Tapping skips it.
+ * Intro shown each time the app is opened or refreshed (see the inline script in app/layout.tsx). The animation
+ * is pure CSS and hidden unless <html data-splash> is set. It is held at its first frame until this component
+ * has hydrated, then started on the next painted frame, so it always plays from the start.
  */
 export function Splash() {
+  useEffect(() => {
+    const root = document.documentElement;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        if (root.dataset.splash === 'wait') root.dataset.splash = 'play';
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   let i = 0;
   return (
     <div className="splash" aria-hidden>
