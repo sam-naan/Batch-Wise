@@ -35,6 +35,22 @@ All migrations in `supabase/migrations` are applied to the hosted project except
 (see go-live step 3). Both Edge Functions are deployed. The security advisor reports no issues beyond the expected
 "RLS enabled, no policy" notice on the two private tables that only definer functions touch.
 
+## Demo accounts
+
+The `demo` college has three ready-made accounts (password for all: `BatchWise@Demo2026`). The login page shows
+one-tap buttons for them whenever `NEXT_PUBLIC_COLLEGE_SLUG=demo`, and never for any other college.
+
+| Role | College ID | Name | Use it to |
+|---|---|---|---|
+| Junior (1st year) | `1DM25CS001` | Riya Sharma | ask questions (one anonymous), accept answers |
+| Senior (4th year) | `1DM23CS042` | Arjun Nair | answer questions, see For you, earn points |
+| College admin | `1DM23CS100` | Demo Admin | admin console, roster import, roles, moderation |
+
+They come with a few sample questions and answers (`supabase/demo_accounts.sql`, also used by local
+`supabase start`). Because the password is public, anyone can sign in as the demo admin and change the demo
+college's data — fine for a showcase, never for a real college. Before launching for a real college, point the app
+at that college's slug and delete the demo users (Authentication → Users, the three `@demo.edu.in` accounts).
+
 ## Go-live checklist (needs you)
 
 1. **Edge Function secrets** — Dashboard → Edge Functions → Secrets:
