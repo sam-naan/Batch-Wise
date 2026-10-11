@@ -448,19 +448,41 @@ body::after {
   animation: col-rise 0.55s var(--ease-spring) calc(var(--d) - 0.08s) both;
 }
 
-/* Intro splash: only shown when the head script sets <html data-splash> (once per session). */
+/*
+ * Intro splash, played each time the app is opened (the head script sets <html data-splash>).
+ * Timeline: columns rise 0.1-0.9s, the cap lands ~1s, the name assembles letter by letter, the tagline
+ * follows, then the whole shot zooms through and the page builds in underneath it.
+ */
 @keyframes splash-out {
   to {
     opacity: 0;
     visibility: hidden;
-    transform: scale(1.04);
+  }
+}
+@keyframes splash-through {
+  to {
+    transform: scale(1.12);
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+@keyframes letter-in {
+  from {
+    opacity: 0;
+    transform: perspective(400px) translateY(0.45em) rotateX(-70deg);
+  }
+}
+@keyframes ground-in {
+  from {
+    opacity: 0;
+    transform: scaleX(0.2);
   }
 }
 .splash {
   display: none;
 }
 html[data-splash] {
-  --intro: 1.15s;
+  --intro: 2.35s;
 }
 html[data-splash] .splash {
   position: fixed;
@@ -469,15 +491,38 @@ html[data-splash] .splash {
   display: grid;
   place-items: center;
   background:
-    radial-gradient(520px 360px at 50% 46%, var(--glow-a), transparent 70%),
+    radial-gradient(560px 380px at 50% 44%, var(--glow-a), transparent 70%),
+    radial-gradient(420px 260px at 50% 70%, var(--glow-b), transparent 70%),
     var(--bg);
-  animation: splash-out 0.5s var(--ease-out) 1.2s forwards;
+  animation: splash-out 0.55s var(--ease-out) 2.4s forwards;
 }
-.splash-word {
-  animation: rise 0.6s var(--ease-out) 0.5s backwards;
+html[data-splash='skip'] {
+  --intro: 0.1s;
+}
+html[data-splash='skip'] .splash {
+  animation: splash-out 0.28s var(--ease-out) forwards;
+}
+.splash-inner {
+  animation: splash-through 0.55s cubic-bezier(0.7, 0, 0.84, 0) 2.3s forwards;
+}
+.splash .mark-col {
+  animation-duration: 0.75s;
+  animation-delay: calc(var(--d) * 1.5 + 0.08s);
+}
+.splash .mark-cap {
+  animation-duration: 0.6s;
+  animation-delay: 0.95s;
+}
+.splash-ground {
+  animation: ground-in 0.9s var(--ease-out) 0.1s backwards;
+}
+.splash-letter {
+  display: inline-block;
+  transform-origin: 50% 100%;
+  animation: letter-in 0.6s var(--ease-spring) calc(1.15s + var(--i) * 0.055s) backwards;
 }
 .splash-tag {
-  animation: rise 0.6s var(--ease-out) 0.66s backwards;
+  animation: rise 0.6s var(--ease-out) 1.85s backwards;
 }
 
 /* Active nav indicator springs in. */

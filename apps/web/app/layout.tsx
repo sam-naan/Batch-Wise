@@ -28,9 +28,10 @@ export const viewport: Viewport = {
 // Applies the saved theme before first paint to avoid a flash.
 const themeScript = `try{var t=localStorage.getItem('bw-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}`;
 
-// Plays the logo intro once per browser session (not with reduced motion), then clears the flag so later
-// navigations animate without the intro delay.
-const splashScript = `try{var d=document.documentElement;if(!sessionStorage.getItem('bw-splash')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){sessionStorage.setItem('bw-splash','1');d.dataset.splash='1';setTimeout(function(){delete d.dataset.splash},1800)}}catch(e){}`;
+// Plays the logo intro each time the app is opened (a full page load, not in-app navigation), unless the
+// visitor prefers reduced motion. A tap skips it; the flag is cleared afterwards so later navigations
+// animate without the intro delay.
+const splashScript = `try{var d=document.documentElement;if(!matchMedia('(prefers-reduced-motion: reduce)').matches){d.dataset.splash='1';var end=function(){removeEventListener('pointerdown',skip);delete d.dataset.splash},skip=function(){removeEventListener('pointerdown',skip);d.dataset.splash='skip';setTimeout(end,300)};setTimeout(end,3000);addEventListener('pointerdown',skip)}}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
