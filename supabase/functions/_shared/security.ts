@@ -1,6 +1,7 @@
 // OTP, CAPTCHA, password strength and email delivery for the auth flows.
 import nodemailer from 'npm:nodemailer@6.10.1';
 import zxcvbn from 'npm:zxcvbn@4.4.2';
+import { logoAttachment, type OtpEmail, renderOtpEmail } from './email.ts';
 import { HttpError } from './http.ts';
 import { secretKey } from './supabase.ts';
 
@@ -67,7 +68,7 @@ export function assertStrongPassword(password: string, userInputs: string[]) {
   }
 }
 
-type Mail = { to: string; subject: string; text: string; html: string };
+type Mail = OtpEmail & { to: string };
 
 /**
  * Gmail (or any SMTP server) with an app password: delivers to any address without owning a domain.
@@ -81,7 +82,11 @@ async function sendWithSmtp(mail: Mail, user: string, pass: string) {
     auth: { user, pass: pass.replace(/\s+/g, '') },
   });
   try {
-    await transport.sendMail({ from: Deno.env.get('EMAIL_FROM') || `Batch Wise <${user}>`, ...mail });
+    await transport.sendMail({
+      from: Deno.env.get('EMAIL_FROM') || `Batch Wise <${user}>`,
+      ...mail,
+      attachments: [{ ...logoAttachment, encoding: 'base64', contentDisposition: 'inline' }],
+    });
   } catch (err) {
     console.error('SMTP error', err instanceof Error ? err.message : err);
     throw new HttpError(502, 'We could not send the email right now. Please try again shortly.', 'email_failed');
@@ -101,6 +106,9 @@ async function sendWithResend(mail: Mail, apiKey: string) {
       subject: mail.subject,
       text: mail.text,
       html: mail.html,
+      attachments: [
+        { filename: logoAttachment.filename, content: logoAttachment.content, content_id: logoAttachment.cid },
+      ],
     }),
   });
   if (!res.ok) {
@@ -116,18 +124,7 @@ export async function sendOtpEmail(opts: {
   name: string;
   collegeName: string;
 }) {
-  const action = opts.purpose === 'activate' ? 'activate your Batch Wise account' : 'reset your Batch Wise password';
-  const subject = opts.purpose === 'activate'
-    ? `${opts.code} is your Batch Wise activation code`
-    : `${opts.code} is your Batch Wise password reset code`;
-  const text = `Hi ${opts.name},\n\nYour code to ${action} is ${opts.code}. It expires in 10 minutes.\n\n` +
-    `If you did not ask for this, you can ignore this email.\n\nBatch Wise · ${opts.collegeName}`;
-  const html = `<div style="font-family:system-ui,sans-serif;color:#1C2346;max-width:480px">` +
-    `<p>Hi ${escapeHtml(opts.name)},</p><p>Your code to ${action} is:</p>` +
-    `<p style="font:700 28px ui-monospace,monospace;letter-spacing:6px;color:#2B3A8C">${opts.code}</p>` +
-    `<p>It expires in 10 minutes. If you did not ask for this, you can ignore this email.</p>` +
-    `<p style="color:#5D6488">Batch Wise · ${escapeHtml(opts.collegeName)}</p></div>`;
-  const mail = { to: opts.to, subject, text, html };
+  const mail = { to: opts.to, ...renderOtpEmail(opts) };
 
   // Gmail/SMTP first (works for any @gmail.com recipient with no domain), then Resend.
   const smtpUser = Deno.env.get('SMTP_USER');
@@ -145,12 +142,5 @@ export async function sendOtpEmail(opts: {
     503,
     'Email delivery is not configured yet. Please contact your college admin.',
     'email_unconfigured',
-  );
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
   );
 }
