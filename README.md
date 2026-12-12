@@ -47,8 +47,9 @@ All migrations in `supabase/migrations` are applied to the hosted project except
 - **Speed:** the middleware keeps a short-lived `bw_vw` cookie (5 minutes) with your own profile so pages skip a
   database round trip for it. It is display data only; the admin and moderation pages always read the role fresh, and
   RLS never depends on it. Saving your profile and signing out clear it.
-- **AI:** "Draft with AI" needs the `ANTHROPIC_API_KEY` Edge Function secret. With no earlier answers to learn from it
-  now writes general guidance with gaps marked for the senior to fill in.
+- **AI:** "Draft with AI" needs an Edge Function secret: `GEMINI_API_KEY` (free key from aistudio.google.com/apikey;
+  model `gemini-2.5-flash`, override with `GEMINI_MODEL`) or `ANTHROPIC_API_KEY` (used only if no Gemini key is set).
+  With no earlier answers to learn from it writes general guidance with gaps marked for the senior to fill in.
 
 ## Jain College of Engineering setup
 
@@ -74,8 +75,8 @@ The app is branded for **Jain College of Engineering, Belagavi** (slug `jce`; lo
        verified in Resend. Without a verified domain Resend only delivers to your own Resend account email.
      If both are set, Gmail/SMTP is used. Never put these keys in `.env.local` or anywhere in the repo.
    - `OTP_PEPPER` (optional): codes are hashed with the project's secret key unless you set your own pepper.
-   - `ANTHROPIC_API_KEY` (optional): enables "Draft with AI" (model `claude-opus-5-5`, low effort, server-side
-     refusal fallback on, 10 drafts per user per day).
+   - `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` (optional): enables "Draft with AI" (Gemini free tier, or Claude
+     `claude-opus-5-5` at low effort; 10 drafts per user per day).
    - `TURNSTILE_SECRET` (optional, recommended): CAPTCHA on the send-code steps. Set
      `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in the web app too.
    - `ALLOWED_ORIGINS`: your web origin(s), comma-separated, e.g. `https://batchwise.vercel.app`.
