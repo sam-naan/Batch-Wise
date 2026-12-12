@@ -1,10 +1,18 @@
 import type { Metadata, Viewport } from 'next';
-import { JetBrains_Mono, Source_Sans_3, Source_Serif_4 } from 'next/font/google';
+import { JetBrains_Mono, Source_Serif_4 } from 'next/font/google';
+import localFont from 'next/font/local';
 import { ToastProvider } from '@/components/ui/toast';
 import './globals.css';
 
 const display = Source_Serif_4({ subsets: ['latin'], weight: ['600', '700'], variable: '--font-serif' });
-const body = Source_Sans_3({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-source-sans' });
+// Source Sans 3 (SIL Open Font License), latin subset, variable weight 400-700. Self-hosted because Google's
+// font CSS for it can't always be parsed by next/font at build time.
+const body = localFont({
+  src: './fonts/SourceSans3-Variable.woff2',
+  weight: '400 700',
+  display: 'swap',
+  variable: '--font-source-sans',
+});
 const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['500'], variable: '--font-jetbrains' });
 
 export const metadata: Metadata = {
