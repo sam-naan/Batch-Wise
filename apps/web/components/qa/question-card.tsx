@@ -30,7 +30,7 @@ export function QuestionCard({
   author?: AuthorSummary | null;
 }) {
   return (
-    <Card className="tile-interactive spotlight relative p-4 focus-within:border-indigo sm:p-5">
+    <Card className="tile-interactive relative p-4 focus-within:border-indigo sm:p-5">
       <h2 className="font-sans text-base leading-snug font-bold">
         <Link href={`/q/${question.id}`} className="after:absolute after:inset-0 after:content-['']">
           {question.title}

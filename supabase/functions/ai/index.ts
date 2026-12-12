@@ -61,6 +61,16 @@ async function similarQuestions(req: Request, body: Body) {
   return { matches: data ?? [] };
 }
 
+// Used when the college has no earlier answers to learn from: general guidance only, clearly marked as such.
+const DRAFT_SYSTEM_UNGROUNDED =
+  `You help a senior student at an Indian college draft a reply to a junior's question on Batch Wise, the college's question-and-answer board.
+
+Nobody at this college has answered a similar question yet, so there are no sources. Write a short outline the senior can build on: what a good answer would cover and general, widely true study advice for the subject.
+Do not state anything specific to this college or its teachers as fact: no dates, marks, fees, syllabus units, exam patterns or rules. Where a detail depends on the college, write a bracketed prompt for the senior to fill in from their own experience, for example "[add how your department runs the lab internal]".
+Keep it under 150 words, in a plain, friendly senior-to-junior tone. Markdown is fine (short lists, bold for key points).
+Never include phone numbers, email addresses, UPI IDs or names of faculty members.
+The senior will edit the draft before posting, so do not add a greeting or a sign-off.`;
+
 const DRAFT_SYSTEM =
   `You help a senior student at an Indian college draft a reply to a junior's question on Batch Wise, the college's question-and-answer board.
 
@@ -70,11 +80,89 @@ Keep it under 180 words, in a plain, friendly senior-to-junior tone. Markdown is
 Never include phone numbers, email addresses, UPI IDs or names of faculty members, and never invent dates, marks, fees or exam rules.
 The senior will edit the draft before posting, so do not add a greeting or a sign-off.`;
 
+const AI_OFF = 'AI drafts are not enabled for this college yet.';
+const AI_FAILED = 'AI could not draft this one. Please write your answer yourself.';
+const AI_BUSY = 'AI is busy right now. Please try again in a minute.';
+
+// Google Gemini through its REST API (free tier from Google AI Studio). GEMINI_MODEL overrides the default model.
+async function draftWithGemini(apiKey: string, system: string, prompt: string): Promise<string> {
+  const model = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash';
+  let res: Response;
+  try {
+    res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          // Thinking models spend part of this budget on reasoning, so leave room for the answer itself.
+          generationConfig: { maxOutputTokens: 3000, temperature: 0.4 },
+        }),
+      },
+    );
+  } catch (err) {
+    console.error('Gemini request failed', err);
+    throw new HttpError(502, AI_FAILED, 'ai_failed');
+  }
+  if (!res.ok) {
+    const detail = await res.text();
+    console.error('Gemini error', res.status, detail.slice(0, 500));
+    if (res.status === 401 || res.status === 403 || detail.includes('API_KEY_INVALID')) {
+      throw new HttpError(503, AI_OFF, 'ai_unconfigured');
+    }
+    if (res.status === 429) throw new HttpError(429, AI_BUSY, 'ai_busy');
+    throw new HttpError(502, AI_FAILED, 'ai_failed');
+  }
+  const data = await res.json();
+  const candidate = data?.candidates?.[0];
+  if (data?.promptFeedback?.blockReason || candidate?.finishReason === 'SAFETY') {
+    throw new HttpError(422, AI_FAILED, 'ai_refused');
+  }
+  const parts = (candidate?.content?.parts ?? []) as { text?: string }[];
+  return parts.map((part) => part.text ?? '').join('').trim();
+}
+
+// Claude, used when only ANTHROPIC_API_KEY is set.
+async function draftWithClaude(apiKey: string, system: string, prompt: string): Promise<string> {
+  const anthropic = new Anthropic({ apiKey });
+  let response;
+  try {
+    response = await anthropic.beta.messages.create({
+      model: 'claude-opus-5-5',
+      // Thinking tokens count toward max_tokens, so leave room for the answer itself.
+      max_tokens: 4000,
+      output_config: { effort: 'low' },
+      // On a safety-classifier decline, the API retries on Anthropic's recommended fallback model.
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      system,
+      messages: [{ role: 'user', content: prompt }],
+    });
+  } catch (err) {
+    console.error('Claude request failed', err);
+    if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) {
+      throw new HttpError(503, AI_OFF, 'ai_unconfigured');
+    }
+    if (err instanceof Anthropic.RateLimitError) throw new HttpError(429, AI_BUSY, 'ai_busy');
+    throw new HttpError(502, AI_FAILED, 'ai_failed');
+  }
+  if (response.stop_reason === 'refusal') throw new HttpError(422, AI_FAILED, 'ai_refused');
+  return response.content
+    .filter((block) => block.type === 'text')
+    .map((block) => (block as { text: string }).text)
+    .join('')
+    .trim();
+}
+
 async function draftAnswer(req: Request, body: Body) {
   const { user, jwt } = await requireUser(req);
   const questionId = positiveInt(body, 'question_id');
-  const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
-  if (!apiKey) throw new HttpError(503, 'AI drafts are not enabled for this college yet.', 'ai_unconfigured');
+  // Gemini (free tier) wins when its key is set; otherwise Claude.
+  const geminiKey = Deno.env.get('GEMINI_API_KEY');
+  const anthropicKey = Deno.env.get('ANTHROPIC_API_KEY');
+  if (!geminiKey && !anthropicKey) throw new HttpError(503, AI_OFF, 'ai_unconfigured');
   await rateLimit(`draft:user:${user.id}`, 10, 86400);
 
   const db = userClient(jwt);
@@ -96,62 +184,46 @@ async function draftAnswer(req: Request, body: Body) {
   if (matchError) throw matchError;
 
   const related = (matches ?? []).filter((m: { answer_count: number }) => m.answer_count > 0);
-  if (related.length === 0) {
-    return { draft: null, sources: [], reason: 'no_sources' };
-  }
-  const { data: answers, error: answersError } = await db
-    .from('answers')
-    .select('question_id, body, is_accepted, upvotes, created_at')
-    .in('question_id', related.map((m: { id: number }) => m.id))
-    .order('is_accepted', { ascending: false })
-    .order('upvotes', { ascending: false })
-    .limit(15);
-  if (answersError) throw answersError;
+  let sources: { id: number; title: string; block: string }[] = [];
+  if (related.length > 0) {
+    const { data: answers, error: answersError } = await db
+      .from('answers')
+      .select('question_id, body, is_accepted, upvotes, created_at')
+      .in('question_id', related.map((m: { id: number }) => m.id))
+      .order('is_accepted', { ascending: false })
+      .order('upvotes', { ascending: false })
+      .limit(15);
+    if (answersError) throw answersError;
 
-  const sources = related
-    .map((m: { id: number; title: string }) => {
-      const best = (answers ?? []).filter((a) => a.question_id === m.id).slice(0, 2);
-      if (best.length === 0) return null;
-      const text = best
-        .map((a) =>
-          `<answer year="${a.created_at.slice(0, 4)}" accepted="${a.is_accepted}">\n${a.body.slice(0, 1500)}\n</answer>`
-        )
-        .join('\n');
-      return {
-        id: m.id,
-        title: m.title,
-        block: `<source question="${m.title.replace(/"/g, "'")}">\n${text}\n</source>`,
-      };
-    })
-    .filter(Boolean) as { id: number; title: string; block: string }[];
-  if (sources.length === 0) {
-    return { draft: null, sources: [], reason: 'no_sources' };
+    sources = related
+      .map((m: { id: number; title: string }) => {
+        const best = (answers ?? []).filter((a) => a.question_id === m.id).slice(0, 2);
+        if (best.length === 0) return null;
+        const text = best
+          .map((a) =>
+            `<answer year="${a.created_at.slice(0, 4)}" accepted="${a.is_accepted}">\n${
+              a.body.slice(0, 1500)
+            }\n</answer>`
+          )
+          .join('\n');
+        return {
+          id: m.id,
+          title: m.title,
+          block: `<source question="${m.title.replace(/"/g, "'")}">\n${text}\n</source>`,
+        };
+      })
+      .filter(Boolean) as { id: number; title: string; block: string }[];
   }
+  const grounded = sources.length > 0;
 
-  const anthropic = new Anthropic({ apiKey });
-  const response = await anthropic.beta.messages.create({
-    model: 'claude-opus-5-5',
-    max_tokens: 2000,
-    output_config: { effort: 'low' },
-    // On a safety-classifier decline, the API retries on Anthropic's recommended fallback model.
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
-    system: DRAFT_SYSTEM,
-    messages: [{
-      role: 'user',
-      content: `<sources>\n${sources.map((s) => s.block).join('\n')}\n</sources>\n\n` +
-        `Junior's question: ${question.title}\n${question.body ?? ''}\n\nDraft the senior's reply.`,
-    }],
-  });
-  if (response.stop_reason === 'refusal') {
-    throw new HttpError(422, 'AI could not draft this one. Please write your answer yourself.', 'ai_refused');
-  }
-  const draft = response.content
-    .filter((block) => block.type === 'text')
-    .map((block) => (block as { text: string }).text)
-    .join('')
-    .trim();
-  return { draft, sources: sources.map(({ id, title }) => ({ id, title })) };
+  const system = grounded ? DRAFT_SYSTEM : DRAFT_SYSTEM_UNGROUNDED;
+  const prompt = (grounded ? `<sources>\n${sources.map((s) => s.block).join('\n')}\n</sources>\n\n` : '') +
+    `Junior's question: ${question.title}\n${question.body ?? ''}\n\nDraft the senior's reply.`;
+  const draft = geminiKey
+    ? await draftWithGemini(geminiKey, system, prompt)
+    : await draftWithClaude(anthropicKey ?? '', system, prompt);
+  if (!draft) throw new HttpError(502, AI_FAILED, 'ai_failed');
+  return { draft, grounded, sources: sources.map(({ id, title }) => ({ id, title })) };
 }
 
 serve((req, body) => {

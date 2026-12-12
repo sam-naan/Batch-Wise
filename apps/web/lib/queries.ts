@@ -2,7 +2,9 @@ import 'server-only';
 
 import { cache } from 'react';
 import { createClient } from '@/lib/supabase/server';
-import type { AppRole } from '@/lib/constants';
+import { isAdmin, type AppRole } from '@/lib/constants';
+import { getViewer } from '@/lib/session';
+import { subjectsForBranch } from '@/lib/subjects';
 
 export type AuthorSummary = {
   id: string;
@@ -12,6 +14,7 @@ export type AuthorSummary = {
   avatar_path: string | null;
 };
 
+/** Every subject of the college (for names and the admin catalog). Pickers use getVisibleSubjects. */
 export const getSubjects = cache(async () => {
   const supabase = await createClient();
   const { data } = await supabase
@@ -21,6 +24,12 @@ export const getSubjects = cache(async () => {
     .order('semester', { nullsFirst: false })
     .order('name');
   return data ?? [];
+});
+
+/** The subjects this student should see in pickers and filters: their own branch plus college-wide ones. */
+export const getVisibleSubjects = cache(async () => {
+  const [all, viewer] = await Promise.all([getSubjects(), getViewer()]);
+  return subjectsForBranch(all, viewer?.department?.id ?? null, isAdmin(viewer?.role));
 });
 
 export const getDepartments = cache(async () => {

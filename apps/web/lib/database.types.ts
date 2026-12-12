@@ -37,6 +37,12 @@ export type Database = {
         Update: {created_at?: string; email_domain?: string | null; id?: never; name?: string; roll_pattern?: string | null; settings?: Json; slug?: string }
         Relationships: []
       }
+      connections: {
+        Row: {addressee_id: string; created_at: string; id: number; requester_id: string; responded_at: string | null; status: string }
+        Insert: {addressee_id: string; created_at?: string; id?: never; requester_id: string; responded_at?: string | null; status?: string }
+        Update: {addressee_id?: string; created_at?: string; id?: never; requester_id?: string; responded_at?: string | null; status?: string }
+        Relationships: [{ foreignKeyName: 'connections_addressee_id_fkey'; columns: ['addressee_id']; isOneToOne: false; referencedRelation: 'profiles'; referencedColumns: ['id'] }, { foreignKeyName: 'connections_requester_id_fkey'; columns: ['requester_id']; isOneToOne: false; referencedRelation: 'profiles'; referencedColumns: ['id'] }]
+      }
       departments: {
         Row: {code: string; college_id: number; id: number; name: string }
         Insert: {code: string; college_id: number; id?: never; name: string }
@@ -139,6 +145,22 @@ export type Database = {
           points: number
           profile_id: string
           rank: number
+          role: Database['public']['Enums']['app_role']
+        }[]
+      }
+      get_connection_state: { Args: { p_profile: string }; Returns: string }
+      manage_connection: { Args: { p_profile: string; p_action: string }; Returns: string }
+      connection_count: { Args: { p_profile: string }; Returns: number }
+      list_connections: {
+        Args: never
+        Returns: {
+          avatar_path: string | null
+          created_at: string
+          department_name: string | null
+          display_name: string
+          join_year: number
+          profile_id: string
+          relation: string
           role: Database['public']['Enums']['app_role']
         }[]
       }

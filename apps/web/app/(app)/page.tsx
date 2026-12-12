@@ -1,12 +1,10 @@
 import Link from 'next/link';
-import { Search } from 'lucide-react';
 import { QuestionCard } from '@/components/qa/question-card';
-import { ButtonLink, buttonClasses } from '@/components/ui/button';
+import { SearchBar } from '@/components/search-bar';
+import { ButtonLink } from '@/components/ui/button';
 import { cn } from '@/components/ui/cn';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Select } from '@/components/ui/field';
-import { SEMESTERS } from '@/lib/constants';
-import { getAuthors, getSubjects, PAGE_SIZE } from '@/lib/queries';
+import { getAuthors, getSubjects, getVisibleSubjects, PAGE_SIZE } from '@/lib/queries';
 import { createClient } from '@/lib/supabase/server';
 
 type Params = { q?: string; subject?: string; status?: string; semester?: string; page?: string };
@@ -36,8 +34,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const status = STATUS_FILTERS.some((s) => s.value === params.status) ? params.status : undefined;
 
   const supabase = await createClient();
-  const [subjects, { data: questions, error }] = await Promise.all([
+  const [subjects, visibleSubjects, { data: questions, error }] = await Promise.all([
     getSubjects(),
+    getVisibleSubjects(),
     supabase.rpc('search_questions', {
       p_q: params.q?.slice(0, 200) || undefined,
       p_subject_id: subjectId,
@@ -55,47 +54,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="space-y-5">
-      <form action="/" role="search" className="space-y-3">
-        <label htmlFor="q" className="sr-only">
-          Search or ask
-        </label>
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted" aria-hidden />
-          <input
-            id="q"
-            name="q"
-            type="search"
-            defaultValue={params.q}
-            placeholder="Search or ask… e.g. DBMS lab internals"
-            className="h-12 w-full rounded-[var(--radius-card)] border border-line bg-surface pr-24 pl-11 text-base shadow-sm focus:border-indigo focus:ring-2 focus:ring-indigo/25 focus:outline-none"
-          />
-          <button type="submit" className={buttonClasses('secondary', 'sm', 'absolute top-1.5 right-1.5')}>
-            Search
-          </button>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Select name="subject" defaultValue={params.subject ?? ''} aria-label="Subject" className="h-9 w-auto max-w-[60%] text-sm">
-            <option value="">All subjects</option>
-            {subjects.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </Select>
-          <Select name="semester" defaultValue={params.semester ?? ''} aria-label="Semester" className="h-9 w-auto text-sm">
-            <option value="">Any sem</option>
-            {SEMESTERS.map((s) => (
-              <option key={s} value={s}>
-                Sem {s}
-              </option>
-            ))}
-          </Select>
-          {status ? <input type="hidden" name="status" value={status} /> : null}
-          <button type="submit" className={buttonClasses('ghost', 'sm')}>
-            Apply
-          </button>
-        </div>
-      </form>
+      <SearchBar
+        q={params.q ?? ''}
+        subject={params.subject ?? ''}
+        semester={params.semester ?? ''}
+        status={status ?? ''}
+        subjects={visibleSubjects}
+      />
 
       <nav aria-label="Filter by status" className="flex gap-2 overflow-x-auto pb-1">
         {STATUS_FILTERS.map((f) => {
@@ -106,8 +71,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               href={hrefWith(params, { status: f.value || undefined, page: undefined })}
               aria-current={active ? 'true' : undefined}
               className={cn(
-                'rounded-full border px-3 py-1.5 text-sm whitespace-nowrap',
-                active ? 'border-indigo bg-indigo-soft font-bold text-indigo' : 'border-line bg-surface hover:bg-surface-2',
+                'rounded-full border px-3 py-1 text-sm whitespace-nowrap',
+                active ? 'border-indigo bg-indigo-soft font-semibold text-indigo' : 'border-line bg-surface hover:bg-surface-2',
               )}
             >
               {f.label}

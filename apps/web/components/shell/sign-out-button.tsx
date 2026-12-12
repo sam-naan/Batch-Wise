@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { createClient } from '@/lib/supabase/client';
+import { clearViewerCache } from '@/lib/viewer-cache';
 
 export function SignOutButton({ everywhere = false }: { everywhere?: boolean }) {
   const router = useRouter();
@@ -17,6 +18,7 @@ export function SignOutButton({ everywhere = false }: { everywhere?: boolean }) 
       onClick={async () => {
         setPending(true);
         await createClient().auth.signOut({ scope: everywhere ? 'global' : 'local' });
+        clearViewerCache();
         router.replace('/login');
         router.refresh();
       }}

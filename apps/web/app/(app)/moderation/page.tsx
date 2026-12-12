@@ -4,13 +4,13 @@ import { ReportCard, type QueueItem } from '@/components/moderation/report-card'
 import { PageHeader } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ANTI_RAGGING_HELPLINE, isMod } from '@/lib/constants';
-import { requireViewer } from '@/lib/session';
+import { requireFreshViewer } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = { title: 'Moderation' };
 
 export default async function ModerationPage() {
-  const viewer = await requireViewer();
+  const viewer = await requireFreshViewer();
   if (!isMod(viewer.role)) redirect('/');
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('get_report_queue');

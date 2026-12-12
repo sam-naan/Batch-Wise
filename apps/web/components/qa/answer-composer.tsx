@@ -15,6 +15,7 @@ export function AnswerComposer({ questionId }: { questionId: number }) {
   const toast = useToast();
   const [body, setBody] = useState('');
   const [aiDraft, setAiDraft] = useState<string | null>(null);
+  const [grounded, setGrounded] = useState(true);
   const [pending, setPending] = useState(false);
   const [drafting, setDrafting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,16 +25,17 @@ export function AnswerComposer({ questionId }: { questionId: number }) {
     setError(null);
     try {
       const { data } = await createClient().auth.getSession();
-      const result = await invokeFunction<{ draft: string | null; reason?: string }>(
+      const result = await invokeFunction<{ draft: string | null; grounded?: boolean }>(
         'ai',
         { action: 'draft-answer', question_id: questionId },
         data.session?.access_token,
       );
       if (!result.draft) {
-        toast('No earlier answers to draft from yet. Write it from your experience.');
+        toast('AI could not draft this one. Write it from your experience.');
       } else {
         setBody(result.draft);
         setAiDraft(result.draft);
+        setGrounded(result.grounded !== false);
       }
     } catch (err) {
       toast(err instanceof FunctionError ? err.message : 'AI draft failed. Please write your answer.', 'error');
@@ -85,7 +87,12 @@ export function AnswerComposer({ questionId }: { questionId: number }) {
         </Button>
       </div>
       {aiDraft ? (
-        <p className="text-sm text-muted">AI drafts use only earlier answers from your college. Your answer will be labelled “AI-assisted”.</p>
+        <p className="text-sm text-muted">
+          {grounded
+            ? 'This draft is based on earlier answers from your college.'
+            : 'No one has answered a similar question yet, so this is general guidance with gaps for you to fill from your own experience.'}{' '}
+          Your answer will be labelled “AI-assisted”.
+        </p>
       ) : null}
     </form>
   );

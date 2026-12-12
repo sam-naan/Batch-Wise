@@ -6,7 +6,8 @@ import { SignOutButton } from '@/components/shell/sign-out-button';
 import { Card, PageHeader } from '@/components/ui/card';
 import { BatchChip } from '@/components/ui/chip';
 import { ROLE_LABELS } from '@/lib/constants';
-import { getSubjects } from '@/lib/queries';
+import { currentSemester } from '@/lib/format';
+import { getVisibleSubjects } from '@/lib/queries';
 import { requireViewer } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 
@@ -17,13 +18,15 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const viewer = await requireViewer();
   const supabase = await createClient();
   const [subjects, { data: mine }] = await Promise.all([
-    getSubjects(),
+    getVisibleSubjects(),
     supabase.from('profile_subjects').select('subject_id, can_help').eq('profile_id', viewer.id),
   ]);
   const initial = Object.fromEntries((mine ?? []).map((m) => [m.subject_id, m.can_help ? 'help' : 'took'])) as Record<
     number,
     'took' | 'help'
   >;
+
+  const semester = currentSemester(viewer.join_year, { alumni: viewer.role === 'alumni' });
 
   return (
     <div className="space-y-6">
@@ -54,13 +57,19 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </dd>
           </div>
           <div>
-            <dt className="text-muted">Department · role</dt>
-            <dd>
-              {viewer.department?.name ?? '—'} · {ROLE_LABELS[viewer.role]}
-            </dd>
+            <dt className="text-muted">Branch</dt>
+            <dd>{viewer.department?.name ?? '—'}</dd>
+          </div>
+          <div>
+            <dt className="text-muted">Semester</dt>
+            <dd>{semester ? `Semester ${semester}` : '—'}</dd>
+          </div>
+          <div>
+            <dt className="text-muted">Role</dt>
+            <dd>{ROLE_LABELS[viewer.role]}</dd>
           </div>
         </dl>
-        <p className="mt-3 text-xs text-muted">Batch and branch come from your USN on the college list. Ask your department coordinator to fix mistakes.</p>
+        <p className="mt-3 text-xs text-muted">Batch, branch and semester come from your USN on the college list. Ask your department coordinator to fix mistakes.</p>
       </Card>
 
       <Card className="p-5">
@@ -76,7 +85,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </Card>
 
       <Card className="p-5" id="subjects">
-        <h2 className="mb-4 text-lg font-bold">Subjects</h2>
+        <h2 className="text-lg font-bold">Subjects</h2>
+        <p className="mt-1 mb-4 text-sm text-muted">Showing {viewer.department?.name ? `${viewer.department.name} and college-wide` : 'college-wide'} subjects.</p>
         <SubjectsForm profileId={viewer.id} subjects={subjects} initial={initial} />
       </Card>
 

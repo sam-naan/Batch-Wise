@@ -11,11 +11,11 @@ helpful answers earn points, and every answer stays searchable for the next batc
 apps/web/                 Next.js app
   app/(auth)/             login (college ID + password), activate (OTP), reset
   app/(app)/              home feed, ask, q/[id], for-you, leaderboard, opportunities,
-                          profile/[id], notifications, settings, moderation, admin
+                          profile/[id], network (connections), notifications, settings, moderation, admin
   components/             ui primitives (design tokens from the plan §12), qa, shell, admin…
   lib/                    supabase clients, session, formatting, CSV, generated DB types
 supabase/
-  migrations/             schema, RLS + column grants, triggers/routing, RPCs, service fns, jobs
+  migrations/             schema, RLS + column grants, triggers/routing, RPCs, service fns, jobs, connections
   functions/auth          activate-start/complete, login, reset-start/complete (roster + OTP)
   functions/ai            embed-question (gte-small), similar (duplicate search), draft-answer (Claude)
   tests/database/         pgTAP suite (41 assertions: RLS, anonymity, points, anti-gaming, moderation)
@@ -35,6 +35,21 @@ supabase/
 All migrations in `supabase/migrations` are applied to the hosted project except the `batchwise-cleanup` cron job
 (see go-live step 3). Both Edge Functions are deployed. The security advisor reports no issues beyond the expected
 "RLS enabled, no policy" notice on the two private tables that only definer functions touch.
+
+## Connections, subjects and speed
+
+- **Connect:** every profile has a Connect button (request, accept or ignore, withdraw, remove). Your network, invitations
+  and people in your branch are on `/network`; requests also arrive as notifications. Data lives in `public.connections`
+  (RLS: you can read only rows you are part of; all changes go through the `manage_connection` RPC).
+- **Subjects by branch:** pickers and filters (Ask, Settings, search) show only your branch's subjects plus the
+  college-wide ones. Admins see all. Profiles show your branch and current semester (derived from your batch year:
+  odd semesters Jul-Dec, even Jan-Jun).
+- **Speed:** the middleware keeps a short-lived `bw_vw` cookie (5 minutes) with your own profile so pages skip a
+  database round trip for it. It is display data only; the admin and moderation pages always read the role fresh, and
+  RLS never depends on it. Saving your profile and signing out clear it.
+- **AI:** "Draft with AI" needs an Edge Function secret: `GEMINI_API_KEY` (free key from aistudio.google.com/apikey;
+  model `gemini-2.5-flash`, override with `GEMINI_MODEL`) or `ANTHROPIC_API_KEY` (used only if no Gemini key is set).
+  With no earlier answers to learn from it writes general guidance with gaps marked for the senior to fill in.
 
 ## Jain College of Engineering setup
 
@@ -60,8 +75,8 @@ The app is branded for **Jain College of Engineering, Belagavi** (slug `jce`; lo
        verified in Resend. Without a verified domain Resend only delivers to your own Resend account email.
      If both are set, Gmail/SMTP is used. Never put these keys in `.env.local` or anywhere in the repo.
    - `OTP_PEPPER` (optional): codes are hashed with the project's secret key unless you set your own pepper.
-   - `ANTHROPIC_API_KEY` (optional): enables "Draft with AI" (model `claude-opus-5-5`, low effort, server-side
-     refusal fallback on, 10 drafts per user per day).
+   - `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` (optional): enables "Draft with AI" (Gemini free tier, or Claude
+     `claude-opus-5-5` at low effort; 10 drafts per user per day).
    - `TURNSTILE_SECRET` (optional, recommended): CAPTCHA on the send-code steps. Set
      `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in the web app too.
    - `ALLOWED_ORIGINS`: your web origin(s), comma-separated, e.g. `https://batchwise.vercel.app`.
