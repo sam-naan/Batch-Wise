@@ -17,6 +17,18 @@ export function yearOfStudy(joinYear: number, now: Date = new Date()): number {
   return academicYearStart(now) - joinYear + 1;
 }
 
+/**
+ * The semester a student is probably in: two per year of study, odd from July to December and even from
+ * January to June. Null for alumni and for batches that have not started. Lateral-entry students (who join in
+ * the second year) are not told apart by the college list, so they show as the regular intake would.
+ */
+export function currentSemester(joinYear: number, opts: { alumni?: boolean; now?: Date; programYears?: number } = {}): number | null {
+  const now = opts.now ?? new Date();
+  const year = yearOfStudy(joinYear, now);
+  if (opts.alumni || year < 1 || year > (opts.programYears ?? 4)) return null;
+  return 2 * (year - 1) + (now.getMonth() >= 6 ? 1 : 2);
+}
+
 /** "Batch '23 · 3rd yr", or "Alumni '21" once someone has graduated. */
 export function batchLabel(joinYear: number, opts: { alumni?: boolean; now?: Date; programYears?: number } = {}): string {
   const short = String(joinYear).slice(-2);

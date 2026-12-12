@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CircleCheck } from 'lucide-react';
+import { ConnectButton, type ConnectionState } from '@/components/network/connect-button';
 import { ReportButton } from '@/components/qa/report-dialog';
 import { ProfileMenu } from '@/components/shell/profile-menu';
 import { Avatar } from '@/components/ui/avatar';
@@ -10,7 +11,7 @@ import { Card } from '@/components/ui/card';
 import { BatchChip, Pill, SubjectChip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ROLE_LABELS } from '@/lib/constants';
-import { monthYear, semesterLabel } from '@/lib/format';
+import { currentSemester, monthYear, pluralize, semesterLabel } from '@/lib/format';
 import { requireViewer } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 
@@ -30,7 +31,8 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const viewer = await requireViewer();
   const supabase = await createClient();
-  const [{ data: profile }, { data: stats }, { data: subjects }, { data: answers }] = await Promise.all([
+  const own = id === viewer.id;
+  const [{ data: profile }, { data: stats }, { data: subjects }, { data: answers }, { data: connectionCount }, { data: connectionState }] = await Promise.all([
     supabase
       .from('profiles')
       .select('id, display_name, join_year, role, bio, avatar_path, public_roll_no, department_id, created_at')
@@ -45,14 +47,17 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
       .order('is_accepted', { ascending: false })
       .order('upvotes', { ascending: false })
       .limit(10),
+    supabase.rpc('connection_count', { p_profile: id }),
+    own ? Promise.resolve({ data: 'none' as string }) : supabase.rpc('get_connection_state', { p_profile: id }),
   ]);
   if (!profile) notFound();
   const { data: department } = profile.department_id
     ? await supabase.from('departments').select('code, name').eq('id', profile.department_id).maybeSingle()
     : { data: null };
   const s = (stats ?? {}) as Partial<Stats>;
-  const own = profile.id === viewer.id;
   const helps = (subjects ?? []).filter((x) => x.can_help && x.subject);
+  const semester = currentSemester(profile.join_year, { alumni: profile.role === 'alumni' });
+  const connections = connectionCount ?? 0;
 
   return (
     <div className="space-y-6">
@@ -63,10 +68,20 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
             <h1 className="text-2xl font-bold">{profile.display_name}</h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-2">
               <BatchChip joinYear={profile.join_year} alumni={profile.role === 'alumni'} />
-              {department ? <span className="text-sm text-muted">{department.name}</span> : null}
+              {department ? <Pill tone="muted">{department.name}</Pill> : null}
+              {semester ? <Pill tone="muted">Semester {semester}</Pill> : null}
               {profile.role !== 'student' && profile.role !== 'alumni' ? <Pill tone="indigo">{ROLE_LABELS[profile.role]}</Pill> : null}
               {profile.public_roll_no ? <span className="font-mono text-xs text-muted">USN {profile.public_roll_no}</span> : null}
             </div>
+            <p className="mt-2 text-sm text-muted">
+              {own ? (
+                <Link href="/network" className="hover:underline">
+                  {pluralize(connections, 'connection')}
+                </Link>
+              ) : (
+                pluralize(connections, 'connection')
+              )}
+            </p>
             {profile.bio ? <p className="mt-3 max-w-prose">{profile.bio}</p> : null}
           </div>
           {own ? (
@@ -74,7 +89,10 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
               Edit profile
             </ButtonLink>
           ) : (
-            <ReportButton targetType="profile" targetId={profile.id} compact />
+            <div className="flex flex-wrap items-center gap-2">
+              <ConnectButton profileId={profile.id} name={profile.display_name} initial={(connectionState ?? 'none') as ConnectionState} />
+              <ReportButton targetType="profile" targetId={profile.id} compact />
+            </div>
           )}
         </div>
         <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">

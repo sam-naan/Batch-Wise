@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox, Field, FormError, Input, Textarea } from '@/components/ui/field';
 import { useToast } from '@/components/ui/toast';
 import { createClient } from '@/lib/supabase/client';
+import { clearViewerCache } from '@/lib/viewer-cache';
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 const AVATAR_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -48,6 +49,7 @@ export function ProfileForm({
     setPending(false);
     if (updateError) return setError(updateError.message);
     toast('Profile saved.');
+    clearViewerCache();
     router.refresh();
   }
 
@@ -63,6 +65,7 @@ export function ProfileForm({
       await supabase.from('profiles').update({ avatar_path: path }).eq('id', id);
       if (avatar) await supabase.storage.from('avatars').remove([avatar]);
       setAvatar(path);
+      clearViewerCache();
       router.refresh();
     } else {
       toast(uploadError.message, 'error');

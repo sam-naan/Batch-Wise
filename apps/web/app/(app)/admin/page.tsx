@@ -10,7 +10,7 @@ import { cn } from '@/components/ui/cn';
 import { isAdmin } from '@/lib/constants';
 import { timeAgo } from '@/lib/format';
 import { getDepartments, getSubjects } from '@/lib/queries';
-import { requireViewer } from '@/lib/session';
+import { requireFreshViewer } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = { title: 'Admin' };
@@ -19,7 +19,7 @@ type Stats = Record<string, number | null>;
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ roster?: string }> }) {
   const { roster: rosterSearch } = await searchParams;
-  const viewer = await requireViewer();
+  const viewer = await requireFreshViewer();
   if (!isAdmin(viewer.role)) redirect('/');
   const supabase = await createClient();
   const [{ data: statsData }, departments, subjects, { data: audit }, { data: roster }] = await Promise.all([

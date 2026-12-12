@@ -9,7 +9,12 @@ import { getViewer } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const viewer = await getViewer();
+  const supabase = await createClient();
+  // Independent queries: run together instead of one after the other.
+  const [viewer, { count }] = await Promise.all([
+    getViewer(),
+    supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null),
+  ]);
   if (!viewer) {
     return (
       <main id="main" className="mx-auto max-w-md space-y-4 px-4 py-16 text-center">
@@ -21,11 +26,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     );
   }
 
-  const supabase = await createClient();
-  const { count } = await supabase
-    .from('notifications')
-    .select('id', { count: 'exact', head: true })
-    .is('read_at', null);
   const profileHref = `/profile/${viewer.id}`;
   const restricted = viewer.restricted_until && new Date(viewer.restricted_until) > new Date();
 
@@ -38,7 +38,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         collegeName={viewer.college.name}
       />
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line/70 bg-bg/75 px-4 backdrop-blur-xl backdrop-saturate-150 lg:justify-end lg:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-surface px-4 lg:justify-end lg:px-8">
           <Link href="/" className="min-w-0 lg:hidden" aria-label="Home">
             <CollegeBrand />
           </Link>

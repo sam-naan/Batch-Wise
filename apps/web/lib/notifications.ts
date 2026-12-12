@@ -19,6 +19,13 @@ export function notificationText(type: string, payload: Payload): { title: strin
       };
     case 'faculty_verified':
       return { title: `Faculty verified your answer (+${points})`, href: `${q}#answer-${payload.answer_id ?? ''}` };
+    case 'connection_request':
+      return { title: `${typeof payload.name === 'string' ? payload.name : 'Someone'} wants to connect with you`, href: '/network' };
+    case 'connection_accepted':
+      return {
+        title: `${typeof payload.name === 'string' ? payload.name : 'Someone'} accepted your connection request`,
+        href: typeof payload.profile_id === 'string' ? `/profile/${payload.profile_id}` : '/network',
+      };
     case 'report_update':
       return {
         title: payload.status === 'actioned' ? 'A moderator acted on your report. Thank you.' : 'A moderator reviewed your report.',

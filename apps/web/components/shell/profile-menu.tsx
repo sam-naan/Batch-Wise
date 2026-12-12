@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Bell, Briefcase, ChevronRight, LayoutDashboard, Settings, ShieldAlert, Trophy, type LucideIcon } from 'lucide-react';
+import { Bell, Briefcase, ChevronRight, LayoutDashboard, Settings, ShieldAlert, Trophy, Users, type LucideIcon } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { isAdmin, isMod, type AppRole } from '@/lib/constants';
 import { SignOutButton } from './sign-out-button';
@@ -7,6 +7,7 @@ import { SignOutButton } from './sign-out-button';
 /** On phones the bottom bar has five slots, so the rest of the app lives here, on your own profile. */
 export function ProfileMenu({ role }: { role: AppRole }) {
   const items: Array<{ href: string; label: string; hint: string; icon: LucideIcon }> = [
+    { href: '/network', label: 'My network', hint: 'Connections and requests', icon: Users },
     { href: '/opportunities', label: 'Opportunities', hint: 'Referrals, hackathon teams, clubs', icon: Briefcase },
     { href: '/notifications', label: 'Notifications', hint: 'Answers, routed questions, reports', icon: Bell },
     { href: '/leaderboard', label: 'Leaderboard', hint: 'Top mentors this semester', icon: Trophy },
