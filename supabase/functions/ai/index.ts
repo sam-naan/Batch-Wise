@@ -123,7 +123,9 @@ async function draftAnswer(req: Request, body: Body) {
         if (best.length === 0) return null;
         const text = best
           .map((a) =>
-            `<answer year="${a.created_at.slice(0, 4)}" accepted="${a.is_accepted}">\n${a.body.slice(0, 1500)}\n</answer>`
+            `<answer year="${a.created_at.slice(0, 4)}" accepted="${a.is_accepted}">\n${
+a.body.slice(0, 1500)
+}\n</answer>`
           )
           .join('\n');
         return {
