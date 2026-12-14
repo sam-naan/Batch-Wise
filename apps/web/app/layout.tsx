@@ -40,9 +40,16 @@ export const viewport: Viewport = {
 };
 
 
+// Decides, before first paint, whether the start-of-app logo animation plays: every time the app is opened (a full
+// page load), for someone who is signed in. Signed-out visitors get the landing page's own animation.
+const introScript = `try{if(/(^|; )sb-[^=]*-auth-token/.test(document.cookie))document.documentElement.dataset.intro='1'}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning className={`${display.variable} ${body.variable} ${mono.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: introScript }} />
+      </head>
       <body className="min-h-dvh">
         <a
           href="#main"

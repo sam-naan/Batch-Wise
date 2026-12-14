@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useCallback, useState } from 'react';
 import { env } from '@/lib/env';
 import { FunctionError, invokeFunction, type SessionTokens } from '@/lib/functions';
@@ -8,7 +7,6 @@ import { createClient } from '@/lib/supabase/client';
 
 /** Calls the `auth` Edge Function and, when it returns a session, stores it in the cookie session. */
 export function useAuthCall() {
-  const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,13 +32,10 @@ export function useAuthCall() {
     }
   }, []);
 
-  const goTo = useCallback(
-    (path: string) => {
-      router.replace(path);
-      router.refresh();
-    },
-    [router],
-  );
+  // A full navigation: the session just changed, so every part of the next page must be rendered fresh, once.
+  const goTo = useCallback((path: string) => {
+    window.location.assign(path);
+  }, []);
 
   return { call, pending, error, setError, goTo };
 }
