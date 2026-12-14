@@ -2,3 +2,5 @@ video/out/
 video/preview/
 video/flow-png/
 video/footage/
+report/headings.json
+report/pages.json
