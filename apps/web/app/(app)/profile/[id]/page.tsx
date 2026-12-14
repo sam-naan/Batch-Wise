@@ -4,7 +4,6 @@ import { notFound } from 'next/navigation';
 import { CircleCheck } from 'lucide-react';
 import { ConnectButton, type ConnectionState } from '@/components/network/connect-button';
 import { ReportButton } from '@/components/qa/report-dialog';
-import { ProfileMenu } from '@/components/shell/profile-menu';
 import { Avatar } from '@/components/ui/avatar';
 import { ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -109,8 +108,6 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
           ))}
         </dl>
       </Card>
-
-      {own ? <ProfileMenu role={viewer.role} /> : null}
 
       <section className="space-y-2">
         <h2 className="text-lg font-bold">Can help with</h2>

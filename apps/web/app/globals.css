@@ -257,6 +257,18 @@
     transform: translateY(10px);
   }
 }
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+.menu-panel {
+  animation: slide-in 0.22s var(--ease-out);
+}
+.menu-backdrop {
+  animation: fade-in 0.2s ease;
+}
+
 @keyframes bw-pop {
   from {
     opacity: 0;
