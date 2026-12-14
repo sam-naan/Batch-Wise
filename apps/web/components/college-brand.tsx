@@ -11,7 +11,7 @@ export function CollegeBrand({ variant = 'compact' }: { variant?: 'hero' | 'comp
           <Image src={COLLEGE.logo} alt={`${COLLEGE.name} logo`} width={132} height={132} priority className="size-28 sm:size-32" />
         </div>
         <h1
-          className="rise mt-4 font-display text-[2rem] leading-[1.05] font-extrabold tracking-[-0.03em] text-balance sm:text-[2.6rem]"
+          className="rise mt-4 font-display text-[clamp(1.2rem,6.2vw,2.5rem)] leading-[1.1] font-extrabold tracking-[-0.03em] whitespace-nowrap"
           style={{ '--d': '0.08s' } as React.CSSProperties}
         >
           {COLLEGE.name}

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { Check, LoaderCircle, Search, SlidersHorizontal, X } from 'lucide-react';
 import { cn } from '@/components/ui/cn';
+import { Sheet } from '@/components/ui/sheet';
 import { SEMESTERS } from '@/lib/constants';
 
 type Option = { id: number; name: string; semester: number | null };
@@ -44,6 +45,7 @@ export function SearchBar({
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const input = useRef<HTMLInputElement>(null);
+  const closeFilters = useCallback(() => setOpen(false), []);
   const current = useRef(buildHref(q, subject, semester, status));
 
   const go = useCallback(
@@ -154,8 +156,8 @@ export function SearchBar({
         </div>
         <button
           type="button"
+          aria-haspopup="dialog"
           aria-expanded={open}
-          aria-controls="search-filters"
           onClick={() => setOpen((v) => !v)}
           className={cn(
             'inline-flex h-11 items-center gap-2 rounded-[var(--radius-card)] border px-3.5 text-sm font-bold shadow-sm transition-colors active:scale-95',
@@ -190,19 +192,22 @@ export function SearchBar({
         </div>
       ) : null}
 
-      {open ? (
-        <div id="search-filters" className="animate-pop space-y-5 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-sm sm:p-5">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-sans text-base font-bold">Filter questions</h2>
-            {active ? (
-              <button type="button" onClick={() => pick('', '')} className="text-sm font-semibold text-indigo hover:underline">
-                Clear all
-              </button>
-            ) : null}
-          </div>
+      <Sheet open={open} onClose={closeFilters} variant="dialog" label="Filter questions">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+          <h2 className="font-sans text-lg font-bold">Filter questions</h2>
+          <button
+            type="button"
+            aria-label="Close filters"
+            onClick={closeFilters}
+            className="inline-flex size-9 items-center justify-center rounded-full transition-transform hover:bg-surface-2 active:scale-90"
+          >
+            <X className="size-5" aria-hidden />
+          </button>
+        </div>
 
+        <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
           <fieldset>
-            <legend className="mb-2 text-xs font-bold tracking-wide text-muted uppercase">Semester</legend>
+            <legend className="mb-2.5 text-xs font-bold tracking-wide text-muted uppercase">Semester</legend>
             <div className="flex flex-wrap gap-2">
               <button type="button" aria-pressed={!sem} onClick={() => pick(sub, '')} className={pill(!sem)}>
                 Any
@@ -217,14 +222,14 @@ export function SearchBar({
           </fieldset>
 
           <fieldset>
-            <legend className="mb-2 text-xs font-bold tracking-wide text-muted uppercase">Subject</legend>
+            <legend className="mb-2.5 text-xs font-bold tracking-wide text-muted uppercase">Subject</legend>
             {subjects.length === 0 ? (
               <p className="text-sm text-muted">No subjects for your branch yet.</p>
             ) : (
-              <div className="max-h-72 space-y-4 overflow-y-auto pr-1">
+              <div className="space-y-5">
                 {groups.map(([groupSemester, list]) => (
                   <div key={groupSemester ?? 'general'}>
-                    <p className="mb-1.5 text-xs font-semibold text-muted">
+                    <p className="mb-2 text-xs font-semibold text-muted">
                       {groupSemester ? `Semester ${groupSemester}` : 'General'}
                       {groupSemester === currentSemester ? <span className="ml-1.5 rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] text-ink uppercase">Yours</span> : null}
                     </p>
@@ -244,18 +249,26 @@ export function SearchBar({
               </div>
             )}
           </fieldset>
-
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="btn-key inline-flex h-10 items-center rounded-[var(--radius-control)] bg-accent px-5 font-bold text-accent-ink transition-[transform,box-shadow] duration-200"
-            >
-              Show results
-            </button>
-          </div>
         </div>
-      ) : null}
+
+        <div className="flex items-center justify-between gap-3 border-t border-line bg-surface px-5 py-3.5">
+          <button
+            type="button"
+            onClick={() => pick('', '')}
+            disabled={!active}
+            className="text-sm font-semibold text-indigo hover:underline disabled:text-muted disabled:no-underline"
+          >
+            Clear all
+          </button>
+          <button
+            type="button"
+            onClick={closeFilters}
+            className="btn-key inline-flex h-10 items-center rounded-[var(--radius-control)] bg-accent px-6 font-bold text-accent-ink transition-[transform,box-shadow] duration-200"
+          >
+            Show results
+          </button>
+        </div>
+      </Sheet>
     </form>
   );
 }

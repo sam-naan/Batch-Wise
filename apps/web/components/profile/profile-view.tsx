@@ -86,6 +86,15 @@ export function ProfileView({ profile, department, semester, connections, connec
             <p className="mt-0.5 text-muted">
               {[department?.name, semester ? `Semester ${semester}` : null].filter(Boolean).join(' · ') || ROLE_LABELS[profile.role]}
             </p>
+            {own ? (
+              <Link href="/network" className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-indigo hover:underline">
+                <Users className="size-4" aria-hidden /> {pluralize(connections, 'connection')}
+              </Link>
+            ) : (
+              <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-indigo">
+                <Users className="size-4" aria-hidden /> {pluralize(connections, 'connection')}
+              </p>
+            )}
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <BatchChip joinYear={profile.join_year} alumni={profile.role === 'alumni'} />
               {department ? <Pill tone="indigo">{department.code}</Pill> : null}
@@ -121,8 +130,8 @@ export function ProfileView({ profile, department, semester, connections, connec
                 </div>
               </div>
             ))}
-            <p className="pt-1 text-xs text-muted">Member since {monthYear(profile.created_at)}</p>
           </dl>
+          <p className="mt-4 text-xs text-muted">Member since {monthYear(profile.created_at)}</p>
         </Card>
 
         <Card className="p-5">

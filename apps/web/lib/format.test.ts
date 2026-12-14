@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { batchLabel, initials, ordinal, semesterLabel, startOfDayIST, timeAgo, yearOfStudy } from './format';
+import { batchLabel, formatDate, initials, monthYear, ordinal, semesterLabel, startOfDayIST, timeAgo, yearOfStudy } from './format';
 
 const oct2026 = new Date('2026-10-11T10:00:00+05:30');
 const mar2027 = new Date('2027-03-01T10:00:00+05:30');
@@ -24,6 +24,10 @@ describe('batch labels', () => {
 });
 
 describe('time and semester formatting', () => {
+  it('reads dates in India, whatever the server zone', () => {
+    expect(monthYear('2026-08-31T20:00:00Z')).toBe('Sep 2026');
+    expect(formatDate('2026-08-31T20:00:00Z')).toBe('1 Sep 2026');
+  });
   it('describes recent times relatively', () => {
     expect(timeAgo('2026-10-11T04:29:30Z', new Date('2026-10-11T04:30:00Z'))).toBe('just now');
     expect(timeAgo('2026-10-11T04:00:00Z', new Date('2026-10-11T04:30:00Z'))).toBe('30 min ago');
