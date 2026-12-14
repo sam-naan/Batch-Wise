@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Briefcase,
   ChevronRight,
@@ -54,12 +55,26 @@ export function MenuButton({
   const items: Item[] = [
     { href: profileHref, label: 'My profile', hint: 'Your points, branch and answers', icon: User },
     { href: '/network', label: 'My network', hint: 'Connections and requests', icon: Users },
-    { href: '/opportunities', label: 'Opportunities', hint: 'Referrals, hackathon teams, clubs', icon: Briefcase },
+    {
+      href: '/opportunities',
+      label: 'Opportunities',
+      hint: 'Referrals, hackathon teams, clubs',
+      icon: Briefcase,
+    },
     { href: '/leaderboard', label: 'Leaderboard', hint: 'Top mentors this semester', icon: Trophy },
     { href: '/settings', label: 'Settings', hint: 'Profile, subjects, theme, sessions', icon: Settings },
-    ...(showMod ? [{ href: '/moderation', label: 'Moderation', hint: 'Reports queue', icon: ShieldAlert }] : []),
+    ...(showMod
+      ? [{ href: '/moderation', label: 'Moderation', hint: 'Reports queue', icon: ShieldAlert }]
+      : []),
     ...(showAdmin
-      ? [{ href: '/admin', label: 'Admin console', hint: 'Students, CSV import, subjects, roles', icon: LayoutDashboard }]
+      ? [
+          {
+            href: '/admin',
+            label: 'Admin console',
+            hint: 'Students, CSV import, subjects, roles',
+            icon: LayoutDashboard,
+          },
+        ]
       : []),
   ];
 
@@ -71,53 +86,66 @@ export function MenuButton({
         aria-expanded={open}
         aria-controls="app-menu"
         onClick={() => setOpen(true)}
-        className="inline-flex size-11 items-center justify-center rounded-full text-ink hover:bg-surface-2"
+        className="text-ink hover:bg-surface-2 inline-flex size-11 items-center justify-center rounded-full"
       >
         <Menu className="size-6" strokeWidth={1.75} aria-hidden />
       </button>
-      {open ? (
-        <div className="fixed inset-0 z-50">
-          <button type="button" tabIndex={-1} aria-label="Close menu" onClick={() => setOpen(false)} className="menu-backdrop absolute inset-0 bg-ink/40" />
-          <nav
-            id="app-menu"
-            aria-label="Menu"
-            className="menu-panel absolute inset-y-0 right-0 flex w-[min(20rem,88vw)] flex-col overflow-y-auto border-l border-line bg-surface pb-[env(safe-area-inset-bottom)]"
-          >
-            <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-              <Link href={profileHref} className="flex min-w-0 items-center gap-3">
-                <Avatar id={userId} name={name} path={avatarPath} size={40} />
-                <span className="min-w-0 truncate font-semibold">{name}</span>
-              </Link>
+      {open
+        ? // Rendered at the page root: the blurred top bar would otherwise trap a fixed panel inside itself.
+          createPortal(
+            <div className="fixed inset-0 z-50">
               <button
-                ref={closeRef}
                 type="button"
+                tabIndex={-1}
                 aria-label="Close menu"
                 onClick={() => setOpen(false)}
-                className="inline-flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-surface-2"
+                className="menu-backdrop bg-ink/40 absolute inset-0"
+              />
+              <nav
+                id="app-menu"
+                aria-label="Menu"
+                className="menu-panel border-line bg-surface absolute inset-y-0 right-0 flex w-[min(20rem,88vw)] flex-col overflow-y-auto border-l pb-[env(safe-area-inset-bottom)]"
               >
-                <X className="size-5" aria-hidden />
-              </button>
-            </div>
-            <ul className="flex-1">
-              {items.map((item, i) => (
-                <li key={item.href} className={i > 0 ? 'border-t border-line' : ''}>
-                  <Link href={item.href} className="flex items-center gap-3 px-4 py-3.5 hover:bg-surface-2">
-                    <item.icon className="size-5 shrink-0 text-indigo" strokeWidth={1.75} aria-hidden />
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold">{item.label}</span>
-                      <span className="block truncate text-sm text-muted">{item.hint}</span>
-                    </span>
-                    <ChevronRight className="size-4 text-muted" aria-hidden />
+                <div className="border-line flex items-center justify-between gap-3 border-b px-4 py-3">
+                  <Link href={profileHref} className="flex min-w-0 items-center gap-3">
+                    <Avatar id={userId} name={name} path={avatarPath} size={40} />
+                    <span className="min-w-0 truncate font-semibold">{name}</span>
                   </Link>
-                </li>
-              ))}
-            </ul>
-            <div className="border-t border-line p-3">
-              <SignOutButton />
-            </div>
-          </nav>
-        </div>
-      ) : null}
+                  <button
+                    ref={closeRef}
+                    type="button"
+                    aria-label="Close menu"
+                    onClick={() => setOpen(false)}
+                    className="hover:bg-surface-2 inline-flex size-10 shrink-0 items-center justify-center rounded-full"
+                  >
+                    <X className="size-5" aria-hidden />
+                  </button>
+                </div>
+                <ul className="flex-1">
+                  {items.map((item, i) => (
+                    <li key={item.href} className={i > 0 ? 'border-line border-t' : ''}>
+                      <Link
+                        href={item.href}
+                        className="hover:bg-surface-2 flex items-center gap-3 px-4 py-3.5"
+                      >
+                        <item.icon className="text-indigo size-5 shrink-0" strokeWidth={1.75} aria-hidden />
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-semibold">{item.label}</span>
+                          <span className="text-muted block truncate text-sm">{item.hint}</span>
+                        </span>
+                        <ChevronRight className="text-muted size-4" aria-hidden />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <div className="border-line border-t p-3">
+                  <SignOutButton />
+                </div>
+              </nav>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

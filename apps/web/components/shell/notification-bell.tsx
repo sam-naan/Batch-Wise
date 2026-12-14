@@ -41,7 +41,7 @@ export function NotificationBell({ userId, initialUnread }: { userId: string; in
     >
       <Bell className="size-5" strokeWidth={1.75} aria-hidden />
       {unread > 0 ? (
-        <span className="absolute top-1.5 right-1.5 min-w-5 rounded-full bg-primary px-1 text-center text-[11px] leading-5 font-semibold text-primary-ink">
+        <span className="absolute top-1.5 right-1.5 min-w-5 rounded-full bg-accent px-1 text-center font-mono text-[11px] leading-5 font-medium text-accent-ink">
           {unread > 99 ? '99+' : unread}
         </span>
       ) : null}

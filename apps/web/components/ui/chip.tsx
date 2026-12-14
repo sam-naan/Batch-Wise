@@ -16,9 +16,14 @@ export function BatchChip({ joinYear, alumni, className }: { joinYear: number; a
   );
 }
 
-export function SubjectChip({ name, href }: { name: string; href?: string }) {
-  const classes =
-    'inline-flex items-center rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-ink';
+// Subject chips take a colour from the logo's palette, stable per subject.
+const SUBJECT_TONES = ['bg-accent-soft text-ink', 'bg-indigo-soft text-indigo', 'bg-sky-soft text-deep', 'bg-good-soft text-good'];
+
+export function SubjectChip({ name, href, id }: { name: string; href?: string; id?: number }) {
+  const classes = cn(
+    'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap',
+    SUBJECT_TONES[(id ?? name.length) % SUBJECT_TONES.length],
+  );
   return href ? (
     <Link href={href} className={cn(classes, 'hover:underline')}>
       {name}

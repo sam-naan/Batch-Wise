@@ -60,15 +60,17 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
 
   return (
     <div className="space-y-6">
-      <Card className="p-5 sm:p-6">
+      <Card>
+        <div aria-hidden className="brand-cover h-24 rounded-t-[calc(var(--radius-card)-1px)] sm:h-28" />
+        <div className="px-5 pb-5 sm:px-6 sm:pb-6">
         <div className="flex flex-wrap items-start gap-4">
-          <Avatar id={profile.id} name={profile.display_name} path={profile.avatar_path} size={72} />
-          <div className="min-w-0 flex-1">
+          <Avatar id={profile.id} name={profile.display_name} path={profile.avatar_path} size={84} className="relative z-10 -mt-11 ring-4 ring-surface" />
+          <div className="min-w-0 flex-1 pt-2">
             <h1 className="text-2xl font-bold">{profile.display_name}</h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-2">
               <BatchChip joinYear={profile.join_year} alumni={profile.role === 'alumni'} />
-              {department ? <Pill tone="muted">{department.name}</Pill> : null}
-              {semester ? <Pill tone="muted">Semester {semester}</Pill> : null}
+              {department ? <Pill tone="indigo">{department.name}</Pill> : null}
+              {semester ? <Pill tone="accent">Semester {semester}</Pill> : null}
               {profile.role !== 'student' && profile.role !== 'alumni' ? <Pill tone="indigo">{ROLE_LABELS[profile.role]}</Pill> : null}
               {profile.public_roll_no ? <span className="font-mono text-xs text-muted">USN {profile.public_roll_no}</span> : null}
             </div>
@@ -96,17 +98,18 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
         </div>
         <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
-            [s.points_semester ?? 0, s.semester_key ? `Points · ${semesterLabel(s.semester_key)}` : 'Points this semester'],
-            [s.points_all_time ?? 0, 'Points all time'],
-            [s.accepted_count ?? 0, 'Accepted answers'],
-            [s.answer_count ?? 0, 'Answers'],
-          ].map(([value, label]) => (
-            <div key={String(label)} className="rounded-[var(--radius-control)] bg-surface-2 px-3 py-2.5">
+            [s.points_semester ?? 0, s.semester_key ? `Points · ${semesterLabel(s.semester_key)}` : 'Points this semester', 'bg-indigo-soft text-indigo'],
+            [s.points_all_time ?? 0, 'Points all time', 'bg-accent-soft text-ink'],
+            [s.accepted_count ?? 0, 'Accepted answers', 'bg-good-soft text-good'],
+            [s.answer_count ?? 0, 'Answers', 'bg-sky-soft text-deep'],
+          ].map(([value, label, tone]) => (
+            <div key={String(label)} className={`rounded-[var(--radius-control)] px-3 py-2.5 ${tone}`}>
               <dd className="font-display text-2xl font-bold tabular-nums">{value}</dd>
-              <dt className="text-xs text-muted">{label}</dt>
+              <dt className="text-xs opacity-80">{label}</dt>
             </div>
           ))}
         </dl>
+        </div>
       </Card>
 
       <section className="space-y-2">
@@ -114,7 +117,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
         {helps.length ? (
           <div className="flex flex-wrap gap-2">
             {helps.map((h) => (
-              <SubjectChip key={h.subject!.id} name={h.subject!.name} href={`/?subject=${h.subject!.id}`} />
+              <SubjectChip key={h.subject!.id} id={h.subject!.id} name={h.subject!.name} href={`/?subject=${h.subject!.id}`} />
             ))}
           </div>
         ) : (

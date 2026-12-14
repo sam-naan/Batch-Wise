@@ -1,19 +1,30 @@
 import type { Metadata, Viewport } from 'next';
-import { JetBrains_Mono, Source_Serif_4 } from 'next/font/google';
 import localFont from 'next/font/local';
+import { PointerFx } from '@/components/pointer-fx';
 import { ToastProvider } from '@/components/ui/toast';
 import './globals.css';
 
-const display = Source_Serif_4({ subsets: ['latin'], weight: ['600', '700'], variable: '--font-serif' });
-// Source Sans 3 (SIL Open Font License), latin subset, variable weight 400-700. Self-hosted because Google's
-// font CSS for it can't always be parsed by next/font at build time.
-const body = localFont({
-  src: './fonts/SourceSans3-Variable.woff2',
-  weight: '400 700',
+// Self-hosted (SIL Open Font License), latin subset: no font request at build time, and none to wait for at runtime.
+const display = localFont({
+  src: './fonts/Bricolage-Variable.woff2',
+  weight: '600 800',
   display: 'swap',
-  variable: '--font-source-sans',
+  variable: '--font-bricolage',
 });
-const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['500'], variable: '--font-jetbrains' });
+const body = localFont({
+  src: [
+    { path: './fonts/Atkinson-400.woff2', weight: '400' },
+    { path: './fonts/Atkinson-700.woff2', weight: '700' },
+  ],
+  display: 'swap',
+  variable: '--font-atkinson',
+});
+const mono = localFont({
+  src: './fonts/JetBrainsMono-500.woff2',
+  weight: '500',
+  display: 'swap',
+  variable: '--font-jetbrains',
+});
 
 export const metadata: Metadata = {
   title: { default: 'Batch Wise', template: '%s · Batch Wise' },
@@ -26,8 +37,8 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f7f6f2' },
-    { media: '(prefers-color-scheme: dark)', color: '#12161f' },
+    { media: '(prefers-color-scheme: light)', color: '#f5f6fa' },
+    { media: '(prefers-color-scheme: dark)', color: '#12152a' },
   ],
 };
 
@@ -48,6 +59,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
+        <PointerFx />
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

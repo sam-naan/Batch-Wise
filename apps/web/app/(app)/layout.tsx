@@ -39,7 +39,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         collegeName={viewer.college.name}
       />
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-surface px-4 lg:justify-end lg:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line/70 bg-bg/80 px-4 backdrop-blur-lg lg:justify-end lg:px-8">
           <Link href="/" className="min-w-0 lg:hidden" aria-label="Home">
             <CollegeBrand />
           </Link>

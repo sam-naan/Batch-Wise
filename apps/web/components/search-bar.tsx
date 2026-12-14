@@ -147,7 +147,7 @@ export function SearchBar({
         >
           <SlidersHorizontal className="size-4" aria-hidden />
           <span className="hidden sm:inline">Filters</span>
-          {active ? <span className="rounded-full bg-primary px-1.5 text-xs text-primary-ink">{active}</span> : null}
+          {active ? <span className="rounded-full bg-indigo px-1.5 text-xs text-bg">{active}</span> : null}
         </button>
       </div>
       {open ? (
