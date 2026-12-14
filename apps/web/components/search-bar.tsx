@@ -90,16 +90,24 @@ export function SearchBar({
     go(text, nextSub, nextSem); // filters apply on tap, without waiting for the typing pause
   };
 
+  // Picking a semester narrows the subject list to that semester; a chosen subject from another semester is dropped.
+  const chooseSemester = (next: string) => {
+    const chosen = subjects.find((subject) => String(subject.id) === sub);
+    pick(next && chosen && String(chosen.semester) !== next ? '' : sub, next);
+  };
+
   const active = (sub ? 1 : 0) + (sem ? 1 : 0);
   const subjectName = subjects.find((s) => String(s.id) === sub)?.name;
   const bySemester = new Map<number | null, Option[]>();
   subjects.forEach((s) => bySemester.set(s.semester, [...(bySemester.get(s.semester) ?? []), s]));
-  const groups = [...bySemester.entries()].sort(([a], [b]) => {
-    // Your own semester first, then the rest in order.
-    if (a === currentSemester) return -1;
-    if (b === currentSemester) return 1;
-    return (a ?? 99) - (b ?? 99);
-  });
+  const groups = [...bySemester.entries()]
+    .filter(([groupSemester]) => !sem || String(groupSemester) === sem)
+    .sort(([a], [b]) => {
+      // Your own semester first, then the rest in order.
+      if (a === currentSemester) return -1;
+      if (b === currentSemester) return 1;
+      return (a ?? 99) - (b ?? 99);
+    });
 
   const pill = (on: boolean) =>
     cn(
@@ -209,11 +217,11 @@ export function SearchBar({
           <fieldset>
             <legend className="mb-2.5 text-xs font-bold tracking-wide text-muted uppercase">Semester</legend>
             <div className="flex flex-wrap gap-2">
-              <button type="button" aria-pressed={!sem} onClick={() => pick(sub, '')} className={pill(!sem)}>
+              <button type="button" aria-pressed={!sem} onClick={() => chooseSemester('')} className={pill(!sem)}>
                 Any
               </button>
               {SEMESTERS.map((n) => (
-                <button key={n} type="button" aria-pressed={sem === String(n)} onClick={() => pick(sub, sem === String(n) ? '' : String(n))} className={pill(sem === String(n))}>
+                <button key={n} type="button" aria-pressed={sem === String(n)} onClick={() => chooseSemester(sem === String(n) ? '' : String(n))} className={pill(sem === String(n))}>
                   {n}
                   {n === currentSemester ? <span aria-label="your semester" className="size-1.5 rounded-full bg-accent" /> : null}
                 </button>
@@ -222,17 +230,25 @@ export function SearchBar({
           </fieldset>
 
           <fieldset>
-            <legend className="mb-2.5 text-xs font-bold tracking-wide text-muted uppercase">Subject</legend>
+            <legend className="mb-2.5 text-xs font-bold tracking-wide text-muted uppercase">
+              {sem ? `Subjects in semester ${sem}` : 'All subjects'}
+            </legend>
             {subjects.length === 0 ? (
               <p className="text-sm text-muted">No subjects for your branch yet.</p>
+            ) : groups.length === 0 ? (
+              <p className="rounded-[var(--radius-control)] bg-surface-2 px-3 py-3 text-sm text-muted">
+                No subjects for semester {sem} in your branch yet. Pick another semester, or Any.
+              </p>
             ) : (
-              <div className="space-y-5">
+              <div key={sem || 'all'} className="animate-pop space-y-5">
                 {groups.map(([groupSemester, list]) => (
                   <div key={groupSemester ?? 'general'}>
-                    <p className="mb-2 text-xs font-semibold text-muted">
-                      {groupSemester ? `Semester ${groupSemester}` : 'General'}
-                      {groupSemester === currentSemester ? <span className="ml-1.5 rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] text-ink uppercase">Yours</span> : null}
-                    </p>
+                    {sem ? null : (
+                      <p className="mb-2 text-xs font-semibold text-muted">
+                        {groupSemester ? `Semester ${groupSemester}` : 'General'}
+                        {groupSemester === currentSemester ? <span className="ml-1.5 rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] text-ink uppercase">Yours</span> : null}
+                      </p>
+                    )}
                     <div className="flex flex-wrap gap-2">
                       {list.map((s) => {
                         const on = sub === String(s.id);
