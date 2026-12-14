@@ -441,7 +441,7 @@ body::after {
 .landing {
   background: linear-gradient(160deg, #0f1540 0%, #1c2560 42%, #2b3a8c 100%);
   /* How long the title takes to settle into the header before the rest of the page appears. */
-  --wait: 2.3s;
+  --wait: 3s;
   /* The mark and title sit on a dark ground here, so use the dark-theme brand colours. */
   --mark-top: #b9c5ff;
   --mark-left: #6f82e8;
@@ -450,15 +450,19 @@ body::after {
 }
 
 /*
- * The logo lockup: the mark builds in the middle of the screen (columns rise one after another, the cap lands), the
- * name unfolds beside it, then the pair glides up and shrinks into the header.
+ * The logo lockup: the mark builds BIG in the middle of the screen (columns rise one after another, the cap lands),
+ * then shrinks as the name unfolds beside it, then the pair glides up into the header.
  */
 .land-title {
-  animation: land-title 2.9s ease-in-out both;
+  animation: land-title 3.6s ease-in-out both;
 }
 @keyframes land-title {
   0%,
-  66% {
+  33% {
+    transform: translateY(calc(50dvh - 1.75rem)) scale(5);
+  }
+  51%,
+  72% {
     transform: translateY(calc(50dvh - 1.75rem)) scale(2.3);
   }
   100% {
@@ -503,12 +507,25 @@ body::after {
 }
 .land-word {
   max-width: 7em;
-  animation: land-word 0.6s var(--ease-out) 1.3s backwards;
+  animation: land-word 0.6s var(--ease-out) 1.85s backwards;
 }
 
 /* Start-of-app intro: the same lockup, centred on the brand gradient, fading away by itself. */
 .app-intro {
   display: none;
+}
+.intro-lockup {
+  animation: intro-zoom 2.6s ease-in-out both;
+}
+@keyframes intro-zoom {
+  0%,
+  46% {
+    transform: scale(3.6);
+  }
+  72%,
+  100% {
+    transform: scale(1.5);
+  }
 }
 html[data-intro] .app-intro {
   position: fixed;
@@ -517,7 +534,7 @@ html[data-intro] .app-intro {
   display: grid;
   place-items: center;
   background: linear-gradient(160deg, #0f1540 0%, #1c2560 45%, #2b3a8c 100%);
-  animation: intro-out 0.45s ease 2.3s forwards;
+  animation: intro-out 0.45s ease 3s forwards;
   cursor: pointer;
 }
 @keyframes intro-out {

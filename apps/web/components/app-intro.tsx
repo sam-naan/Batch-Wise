@@ -3,8 +3,9 @@
 import { BrandLockup } from '@/components/brand-lockup';
 
 /**
- * The logo animation that opens the app. It is shown once per browser session (the inline script in app/layout.tsx
- * sets <html data-intro> when it should play) and fades away by itself; a tap skips it.
+ * The logo animation that opens the app: the mark builds big, shrinks as the name unfolds beside it, then the whole
+ * screen fades away. It plays every time the app is opened (the inline script in app/layout.tsx sets <html data-intro>);
+ * a tap skips it.
  */
 export function AppIntro() {
   return (
@@ -13,7 +14,9 @@ export function AppIntro() {
       className="app-intro on-chrome"
       onClick={() => document.documentElement.removeAttribute('data-intro')}
     >
-      <BrandLockup size={44} className="text-white" />
+      <div className="intro-lockup">
+        <BrandLockup size={40} className="text-white" />
+      </div>
     </div>
   );
 }
