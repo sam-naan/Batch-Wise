@@ -1,4 +1,4 @@
-// Renders index.html frame by frame (deterministic, time-driven) and pipes the frames to ffmpeg.
+// Renders a composition (index.html, or --page story.html) frame by frame (deterministic, time-driven) and pipes the frames to ffmpeg.
 // Usage: node render.js [--fps 30] [--from 0] [--to 122] [--out out.mp4] [--stills 10,25,40]  [--footage s1,s2]
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
@@ -9,15 +9,15 @@ const fps = +arg('fps', 30), from = +arg('from', 0), stills = arg('stills', ''),
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
-  const url = 'file://' + path.join(__dirname, 'index.html') + '?render=1' + (footage ? '&footage=' + footage : '');
+  const url = 'file://' + path.join(__dirname, arg('page', 'index.html')) + '?render=1' + (footage ? '&footage=' + footage : '');
   await p.goto(url);
   await p.evaluate(() => window.ready);
   const total = await p.evaluate(() => window.TOTAL);
   const to = +arg('to', total);
-  const draw = (t) => p.evaluate(async (t) => { window.renderAt(t); const i = document.getElementById('pimg'); if (i.src && !i.complete) await i.decode().catch(() => {}); }, t);
+  const draw = (t) => p.evaluate(async (t) => { window.renderAt(t); if (window.settle) { await window.settle(); return; } const i = document.getElementById('pimg'); if (i.src && !i.complete) await i.decode().catch(() => {}); }, t);
   if (stills) {
     fs.mkdirSync(path.join(__dirname, 'preview'), { recursive: true });
-    for (const s of stills.split(',')) { await draw(+s); await p.screenshot({ path: path.join(__dirname, 'preview', `t${(+s).toFixed(1).padStart(6, '0')}.jpg`), type: 'jpeg', quality: 80 }); }
+    for (const s of stills.split(',')) { await draw(+s); await p.screenshot({ path: path.join(__dirname, 'preview', `${arg('prefix', 't')}${(+s).toFixed(1).padStart(6, '0')}.jpg`), type: 'jpeg', quality: 80 }); }
     await b.close(); return;
   }
   const out = arg('out', path.join(__dirname, 'out', 'frames.mp4'));

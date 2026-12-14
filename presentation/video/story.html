@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Batch Wise – cartoon story (composition)</title>
+<style>
+@font-face{font-family:Bricolage;src:url(fonts/Bricolage-Variable.woff2) format('woff2');font-weight:200 800}
+@font-face{font-family:Atkinson;src:url(fonts/Atkinson-400.woff2) format('woff2');font-weight:400}
+@font-face{font-family:Atkinson;src:url(fonts/Atkinson-700.woff2) format('woff2');font-weight:700}
+@font-face{font-family:JBMono;src:url(fonts/JetBrainsMono-500.woff2) format('woff2');font-weight:500}
+:root{--navy:#0b2a7a;--royal:#1546c8;--gold:#f2b705;--ink:#0f1b3d;--sky:#f4f8fe}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#0b2a7a}
+#stage{position:absolute;inset:0;overflow:hidden;font-family:Atkinson,system-ui,sans-serif;color:var(--ink)}
+.scene{position:absolute;inset:0;display:none;overflow:hidden}
+.cam,.ui,.layer{position:absolute;inset:0}
+.cam{transform-origin:960px 540px}
+.art{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:visible}
+.ov{position:absolute;inset:0}
+.abs{position:absolute}
+.display{font-family:Bricolage,sans-serif;font-weight:800;letter-spacing:-.02em}
+.mono{font-family:JBMono,monospace;font-weight:500;letter-spacing:.14em;text-transform:uppercase}
+
+/* speech bubbles (comic style) */
+.bub{position:absolute;background:#fff;color:var(--ink);border:5px solid var(--navy);border-radius:38px;padding:30px 36px 28px;font:400 37px/1.3 Atkinson;box-shadow:0 10px 0 rgba(11,42,122,.22);opacity:0}
+.bub .nm{position:absolute;top:-27px;left:30px;padding:6px 20px 7px;border-radius:999px;font:800 23px/1 Bricolage;letter-spacing:.01em;color:#fff;border:4px solid var(--navy);white-space:nowrap}
+.bub b{color:var(--royal)}
+.bub .w{opacity:0}
+.bub.small{font-size:33px;padding:26px 32px 24px}
+.tail{position:absolute;bottom:-50px;width:60px;height:52px;overflow:visible}
+.think{position:absolute;background:#fff;border:5px solid var(--navy);border-radius:70px;padding:26px 38px;font:700 34px/1.22 Atkinson;color:var(--ink);text-align:center;box-shadow:0 10px 0 rgba(11,42,122,.22);opacity:0}
+.think i{font-style:normal;color:var(--royal)}
+.dot{position:absolute;border-radius:50%;background:#fff;border:4px solid var(--navy);opacity:0}
+
+/* name tags */
+.tag{position:absolute;display:flex;align-items:center;gap:14px;padding:10px 22px 10px 10px;background:#fff;border-radius:18px;border:4px solid var(--navy);box-shadow:0 6px 0 rgba(11,42,122,.22);opacity:0;white-space:nowrap}
+.tag .av{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font:800 22px Bricolage;color:#fff}
+.tag b{display:block;font:800 28px/1.05 Bricolage;color:var(--ink)}
+.tag span{display:block;font:500 15px JBMono;letter-spacing:.12em;text-transform:uppercase;color:var(--royal);margin-top:4px}
+
+/* scene chip */
+#chip{position:absolute;left:60px;top:52px;display:flex;align-items:center;gap:16px;padding:10px 26px 10px 10px;border-radius:999px;background:var(--navy);color:#fff;font:700 25px Atkinson;box-shadow:0 8px 0 rgba(0,0,0,.18);opacity:0;z-index:30}
+#chip .n{width:50px;height:50px;border-radius:50%;background:var(--gold);color:var(--navy);display:grid;place-items:center;font:800 23px Bricolage}
+#chip .tm{font:500 17px JBMono;letter-spacing:.14em;color:#c9d6f2;text-transform:uppercase;padding-left:16px;border-left:2px solid rgba(255,255,255,.25)}
+
+/* pop statements */
+#popbg{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(21,70,200,.86),rgba(11,42,122,.95) 70%);opacity:0;z-index:20}
+#popbg svg{position:absolute;inset:0}
+#pop{position:absolute;inset:0;z-index:21;pointer-events:none}
+.popset{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:none;text-align:center}
+.popline{font:800 108px/1.12 Bricolage;letter-spacing:-.02em;text-transform:uppercase;color:#fff;-webkit-text-stroke:0;text-shadow:0 9px 0 #061a52}
+.popline .w{display:inline-block;margin:0 .1em;opacity:0}
+.popline .hl{background:var(--gold);color:var(--navy);padding:0 .2em .02em;border-radius:18px;text-shadow:none;box-shadow:0 9px 0 #061a52}
+.popsub{margin-top:34px;font:500 26px JBMono;letter-spacing:.2em;text-transform:uppercase;color:#c9d6f2;opacity:0}
+
+/* transition */
+#wipe{position:absolute;inset:0;z-index:40;pointer-events:none}
+#wipe .band{position:absolute;top:-20px;height:1120px;width:2600px;transform:skewX(-20deg)}
+
+/* phone */
+.phone{position:absolute;width:404px;height:894px;border-radius:64px;background:#11142a;padding:12px;box-shadow:0 0 0 3px #3a4070,0 0 0 10px #1b1f3d,0 0 0 13px #5a6299,0 26px 0 13px rgba(6,26,82,.35),0 60px 120px rgba(0,0,0,.4);opacity:0;transform-origin:50% 50%}
+.phone .scr{position:relative;width:380px;height:870px;border-radius:52px;overflow:hidden;background:#f5f6fa}
+.phone .island{position:absolute;left:50%;top:18px;width:116px;height:34px;margin-left:-58px;border-radius:20px;background:#000;z-index:3}
+.phone .sb{position:absolute;left:0;right:0;top:0;height:50px;z-index:2;background:#0b2a7a;display:flex;justify-content:space-between;align-items:center;padding:4px 36px 0 44px;font:700 17px Atkinson;color:#fff}
+.phone .app{position:absolute;left:0;top:48px;width:380px;height:822px;overflow:hidden}
+.phone .app img{position:absolute;left:0;top:0;width:380px;height:auto;display:block}
+.phone .glare{position:absolute;inset:0;border-radius:52px;background:linear-gradient(120deg,rgba(255,255,255,.18),rgba(255,255,255,0) 32%);pointer-events:none;z-index:4}
+
+/* callouts beside the phone */
+.call{position:absolute;display:flex;align-items:center;gap:16px;padding:18px 26px 18px 18px;border-radius:22px;background:#fff;border:4px solid var(--navy);box-shadow:0 8px 0 rgba(11,42,122,.22);font:700 31px/1.2 Atkinson;color:var(--ink);opacity:0;white-space:nowrap}
+.call .ic{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;background:var(--gold);color:var(--navy);font:800 28px Bricolage;flex:none}
+
+/* step tracker for the app flow */
+#steps{position:absolute;left:50%;top:52px;transform:translateX(-50%);display:flex;gap:0;align-items:center;opacity:0;z-index:30}
+#steps .st{display:flex;align-items:center;gap:12px;padding:10px 22px 10px 10px;border-radius:999px;background:rgba(255,255,255,.92);border:4px solid var(--navy);font:800 24px Bricolage;color:#5a6690}
+#steps .st i{font-style:normal;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#c9d6f2;color:var(--navy);font:800 20px Bricolage}
+#steps .st.on{background:var(--navy);color:#fff}
+#steps .st.on i{background:var(--gold)}
+#steps .st.done i{background:#2f8f5b;color:#fff}
+#steps .ln{width:34px;height:5px;background:var(--navy)}
+
+/* logo lockup */
+.lockup{display:flex;align-items:center;gap:26px}
+.lockup .word{font-family:Bricolage;font-weight:800;letter-spacing:-.02em;overflow:hidden;white-space:nowrap;color:#1c2346}
+.lockup .word span{display:inline-block;padding-left:4px}
+.lockup .word span.a{color:#d9901a;padding-left:0}
+.badge{position:absolute;background:#fff;border-radius:40px;border:5px solid var(--navy);box-shadow:0 12px 0 rgba(11,42,122,.25);padding:34px 54px;opacity:0}
+
+/* impact panels */
+.panel{position:absolute;width:520px;height:650px;border-radius:26px;overflow:hidden;border:8px solid #fff;box-shadow:0 14px 0 rgba(6,26,82,.35),0 40px 80px rgba(0,0,0,.35);opacity:0}
+.panel svg{width:100%;height:100%;display:block}
+.ribbon{position:absolute;left:50%;bottom:-36px;transform:translateX(-50%);padding:14px 30px;border-radius:16px;background:var(--gold);border:4px solid var(--navy);font:800 32px Bricolage;color:var(--navy);white-space:nowrap;box-shadow:0 8px 0 rgba(6,26,82,.35)}
+.ribbon s{text-decoration:none;color:#1546c8}
+.pwrap{position:absolute;width:520px;height:650px;opacity:0}
+
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 60%,rgba(6,16,50,.28) 100%);z-index:35}
+#fade{position:absolute;inset:0;background:#061030;opacity:0;z-index:50}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="world"></div>
+  <div id="popbg"><svg viewBox="0 0 1920 1080" width="1920" height="1080"><g id="burst" transform="translate(960,540)"></g><g id="halftone"></g></svg></div>
+  <div id="pop"></div>
+  <div id="chip"><span class="n">01</span><span class="pl">Library</span><span class="tm">11:40 PM</span></div>
+  <div id="steps"></div>
+  <div id="vig"></div>
+  <div id="wipe"><div class="band" style="background:#0b2a7a"></div><div class="band" style="background:#1546c8"></div><div class="band" style="background:#f2b705"></div></div>
+  <div id="fade"></div>
+</div>
+<script src="cast.js"></script>
+<script src="sets.js"></script>
+<script>
+// ================================================================ timeline (aligned to the score: 96 bpm, one bar = 2.5 s)
+const SC = [['s0', 0, 5], ['s1', 5, 12.5], ['s2', 17.5, 12.5], ['s3', 30, 12.5], ['s4', 42.5, 12.5], ['s5', 55, 10], ['s6', 65, 25], ['s7', 90, 10], ['s8', 100, 18]];
+const TOTAL = 118;
+const CHIPS = { s1: ['01', 'Library', '11:40 PM'], s2: ['02', 'Classroom', '9:30 AM'], s3: ['03', 'Corridor', '9:50 AM'], s4: ['04', 'Canteen', '1:15 PM'], s5: ['05', 'Hostel room', '10:40 PM'] };
+const P = new URLSearchParams(location.search);
+
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lin = (t, a, b) => clamp((t - a) / (b - a));
+const eio = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const eout = (x) => 1 - Math.pow(1 - x, 3);
+const back = (x) => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const fio = (t, a, b, fi = .5, fo = .5) => Math.min(eout(lin(t, a, a + fi)), 1 - eio(lin(t, b - fo, b)));
+const $ = (id) => document.getElementById(id);
+const set = (el, o) => { if (typeof el === 'string') el = $(el); for (const k in o) { if (k === 'o') el.style.opacity = o.o; else if (k === 'tf') el.style.transform = o.tf; else el.style[k] = o[k]; } };
+const W = (n) => n * Math.PI; // walk phase at rest
+const H = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
+
+// ================================================================ scene scaffolding
+function scene(id, bg, front = '') {
+  const root = H(`<div class="scene" id="${id}"><div class="cam"><svg class="art" viewBox="0 0 1920 1080"><g class="bg">${bg}</g><g class="actors"></g><g class="front">${front}</g><g class="fx"></g></svg><div class="ov"></div></div><div class="ui"></div></div>`);
+  $('world').appendChild(root);
+  const q = (s) => root.querySelector(s);
+  return { root, cam: q('.cam'), actors: q('.actors'), front: q('.front'), fx: q('.fx'), ov: q('.ov'), ui: q('.ui'), bg: q('.bg') };
+}
+function layer(parent, id, bg, front = '') { // a full-frame sub-scene inside a scene (for iris cuts)
+  const root = H(`<div class="layer" id="${id}"><svg class="art" viewBox="0 0 1920 1080"><g class="bg">${bg}</g><g class="actors"></g><g class="front">${front}</g><g class="fx"></g></svg><div class="ov"></div></div>`);
+  parent.appendChild(root);
+  const q = (s) => root.querySelector(s);
+  return { root, actors: q('.actors'), front: q('.front'), fx: q('.fx'), ov: q('.ov'), bg: q('.bg') };
+}
+function camAt(sc, s, x = 0, y = 0) { sc.cam.style.transform = `translate(${x}px,${y}px) scale(${s})`; }
+
+// ---------------------------------------------------------------- speech bubbles
+const COLORS = { aarav: '#e2902a', prof: '#9b2f4a', rohan: '#2f6b52', ananya: '#d99a00', priya: '#159a8c' };
+const NAMES = { aarav: 'Aarav', prof: 'Prof. Meera Rao', rohan: 'Rohan', ananya: 'Ananya', priya: 'Priya' };
+function wordsHTML(text) { // *x* = highlighted word
+  return text.split(' ').map((w) => w.startsWith('*') ? `<b class="w">${w.replace(/\*/g, '')}</b>` : `<span class="w">${w}</span>`).join(' ');
+}
+function bubble(parent, who, text, x, y, w, tailX, dir = 'l', cls = '') {
+  const el = H(`<div class="bub ${cls}" style="left:${x}px;top:${y}px;width:${w}px"><div class="nm" style="background:${COLORS[who]}">${NAMES[who]}</div><div class="tx">${wordsHTML(text)}</div>
+    <svg class="tail" style="left:${tailX - 24}px" viewBox="0 0 60 52"><g transform="${dir === 'l' ? '' : 'translate(60,0) scale(-1,1)'}"><path d="M10 -8 C 16 18 10 34 -4 48 C 26 42 44 22 52 -8 Z" fill="#fff"/><path d="M10 -3 C 16 18 10 34 -4 48 C 26 42 44 22 52 -3" fill="none" stroke="#0b2a7a" stroke-width="5" stroke-linejoin="round"/></g></svg></div>`);
+  parent.appendChild(el);
+  el.style.transformOrigin = `${tailX}px 110%`;
+  const ws = [...el.querySelectorAll('.w')];
+  return { el, ws, n: ws.length };
+}
+// shows bubble b over [a, z]; returns true while the speaker is talking
+function bub(b, t, a, z, rate = 8) {
+  const on = t >= a - .05 && t <= z;
+  b.el.style.display = on ? '' : 'none';
+  if (!on) return false;
+  const p = back(lin(t, a, a + .38));
+  b.el.style.opacity = Math.min(lin(t, a, a + .12), 1 - lin(t, z - .25, z));
+  b.el.style.transform = `translateY(-100%) scale(${.55 + .45 * p}) rotate(${(1 - p) * -3}deg)`;
+  b.ws.forEach((w, i) => { const q = lin(t, a + .22 + i / rate, a + .34 + i / rate); w.style.opacity = .08 + .92 * q; });
+  return t > a + .2 && t < Math.min(z - .3, a + .3 + b.n / 3.3);
+}
+function think(parent, text, x, y, w, hx, hy) {
+  const el = H(`<div class="think" style="left:${x}px;top:${y}px;width:${w}px">${text}</div>`);
+  parent.appendChild(el);
+  const cx = x + w / 2, cy = y + 70;
+  const dots = [.28, .55, .78].map((f, i) => { const d = H(`<div class="dot" style="width:${30 - i * 8}px;height:${30 - i * 8}px"></div>`); parent.appendChild(d); return { d, x: cx + (hx - cx) * (0.18 + f * .62), y: cy + (hy - cy) * (0.3 + f * .6) - 10, r: (30 - i * 8) / 2 }; });
+  return { el, dots };
+}
+function thinkAnim(th, t, a, z, ph) {
+  const on = t >= a && t <= z + .4;
+  th.el.style.display = on ? '' : 'none';
+  th.dots.forEach((d) => d.d.style.display = on ? '' : 'none');
+  if (!on) return;
+  const p = back(lin(t, a + .25, a + .65)), out = lin(t, z, z + .35);
+  th.el.style.opacity = Math.min(lin(t, a + .25, a + .4), 1 - out);
+  th.el.style.transform = `translateY(${Math.sin(t * 1.6 + ph) * 6}px) scale(${(.4 + .6 * p) * (1 + out * .3)})`;
+  th.dots.forEach((d, i) => { const q = back(lin(t, a + .2 - i * .08, a + .4 - i * .08)); d.d.style.opacity = Math.min(q, 1 - out); d.d.style.left = (d.x - d.r) + 'px'; d.d.style.top = (d.y - d.r) + 'px'; d.d.style.transform = `scale(${q})`; });
+}
+function tag(parent, who, role, x, y) {
+  const ini = NAMES[who].replace('Prof. ', '').split(' ').map((s) => s[0]).join('').slice(0, 2);
+  const full = { aarav: 'Aarav Kulkarni', prof: 'Prof. Meera Rao', rohan: 'Rohan Desai', ananya: 'Ananya', priya: 'Priya Hegde' }[who];
+  const el = H(`<div class="tag" style="left:${x}px;top:${y}px"><div class="av" style="background:${COLORS[who]}">${ini}</div><div><b>${full}</b><span>${role}</span></div></div>`);
+  parent.appendChild(el);
+  return el;
+}
+function tagAnim(el, t, a, z) {
+  const p = back(lin(t, a, a + .45));
+  set(el, { o: Math.min(lin(t, a, a + .15), 1 - lin(t, z - .3, z)), tf: `translateY(${(1 - p) * 30}px) scale(${.8 + .2 * p})`, display: t >= a && t <= z ? '' : 'none' });
+}
+// ---------------------------------------------------------------- pop statements
+const POPS = {};
+function mkPop(key, lines, sub = '') {
+  const el = H(`<div class="popset">${lines.map((l, li) => `<div class="popline">${l.split(' ').map((w) => w.startsWith('*') ? `<span class="w hl" data-l="${li}">${w.replace(/\*/g, '')}</span>` : `<span class="w" data-l="${li}">${w}</span>`).join(' ')}</div>`).join('')}${sub ? `<div class="popsub">${sub}</div>` : ''}</div>`);
+  $('pop').appendChild(el);
+  POPS[key] = { el, ws: [...el.querySelectorAll('.w')], sub: el.querySelector('.popsub') };
+}
+let popLevel = 0;
+function popAnim(key, t, a, z, starts) {
+  const P0 = POPS[key];
+  if (t < a || t > z) return;
+  P0.el.style.display = 'block';
+  const level = Math.min(lin(t, a, a + .35), 1 - lin(t, z - .4, z));
+  popLevel = Math.max(popLevel, level);
+  const idx = {};
+  P0.ws.forEach((w) => {
+    const l = +w.dataset.l; idx[l] = (idx[l] || 0) + 1;
+    const s0 = starts[l] + (idx[l] - 1) * .13;
+    const p = back(lin(t, s0, s0 + .35));
+    w.style.opacity = Math.min(lin(t, s0, s0 + .08), 1 - lin(t, z - .35, z));
+    w.style.transform = `translateY(${(1 - p) * 60}px) scale(${.5 + .5 * p}) rotate(${w.classList.contains('hl') ? -2 * p : 0}deg)`;
+  });
+  if (P0.sub) set(P0.sub, { o: Math.min(lin(t, starts[starts.length - 1] + .6, starts[starts.length - 1] + 1), 1 - lin(t, z - .35, z)) });
+  const bp = back(lin(t, a, a + .6));
+  $('burst').setAttribute('transform', `translate(960,540) scale(${.2 + .8 * bp}) rotate(${t * 8})`);
+}
+(function () { // burst rays + halftone
+  let s = '';
+  for (let i = 0; i < 24; i++) { const a0 = i * Math.PI / 12, a1 = a0 + Math.PI / 24; s += `<path d="M0 0 L${Math.cos(a0) * 1400} ${Math.sin(a0) * 1400} L${Math.cos(a1) * 1400} ${Math.sin(a1) * 1400}Z" fill="#fff" opacity=".06"/>`; }
+  $('burst').innerHTML = s;
+  let h = '';
+  for (let y = 20; y < 1080; y += 36) for (let x = (y / 36 % 2) * 18; x < 1920; x += 36) { const d = Math.hypot(x - 960, y - 540) / 1100; h += `<circle cx="${x}" cy="${y}" r="${Math.max(0, d * 6 - 1.5).toFixed(1)}" fill="#fff" opacity=".07"/>`; }
+  $('halftone').innerHTML = h;
+})();
+
+// ---------------------------------------------------------------- phone
+const SEQ = {};
+function seq(name, count) { SEQ[name] = Array.from({ length: count }, (_, i) => `flow/${name}/${String(i + 1).padStart(4, '0')}.jpg`); }
+seq('ask-os', 100); seq('ask-web', 88); seq('aarav-answer-os', 67); seq('aarav-answer-web', 67);
+seq('priya-notif', 1); seq('priya-foryou', 1); seq('priya-compose', 1); seq('rohan-notif', 1);
+const STILL = { welcome: '../screens/01-welcome-step1.jpg', login: '../screens/02-login.jpg', intro: '../screens/03-intro.jpg', home: '../screens/04-home.jpg' };
+function seqFrame(name, t, a, b) { const arr = SEQ[name]; return arr[Math.floor(clamp((t - a) / (b - a)) * (arr.length - 1))]; }
+const PHONES = [];
+function phone(parent, x, y, s = 1, time = '9:41') {
+  const el = H(`<div class="phone" style="left:${x}px;top:${y}px"><div class="scr"><div class="sb"><span>${time}</span><span>●●● ▮</span></div><div class="island"></div><div class="app"><img></div><div class="glare"></div></div></div>`);
+  parent.appendChild(el);
+  const ph = { el, img: el.querySelector('img'), src: '', s };
+  PHONES.push(ph);
+  return ph;
+}
+function screenOf(ph, src) { if (src && src !== ph.src) { ph.img.src = src; ph.src = src; } }
+function call(parent, ic, text, x, y) { const el = H(`<div class="call" style="left:${x}px;top:${y}px"><span class="ic">${ic}</span>${text}</div>`); parent.appendChild(el); return el; }
+function callAnim(el, t, a, z, dx = -40) { const p = back(lin(t, a, a + .45)); set(el, { o: Math.min(lin(t, a, a + .15), 1 - lin(t, z - .3, z)), tf: `translateX(${(1 - p) * dx}px) scale(${.85 + .15 * p})` }); }
+
+// ---------------------------------------------------------------- logo (exact app mark: three isometric columns + marigold cap)
+const MARK = [
+  { l: 'M5.5 35.4 L16.9 42.0 L16.9 26.1 L5.5 19.5Z', r: 'M28.3 35.4 L16.9 42.0 L16.9 26.1 L28.3 19.5Z', t: 'M16.9 12.9 L28.3 19.5 L16.9 26.1 L5.5 19.5Z' },
+  { l: 'M20.6 44.1 L32.0 50.7 L32.0 22.3 L20.6 15.7Z', r: 'M43.4 44.1 L32.0 50.7 L32.0 22.3 L43.4 15.7Z', t: 'M32.0 9.1 L43.4 15.7 L32.0 22.3 L20.6 15.7Z' },
+  { l: 'M35.7 52.8 L47.1 59.4 L47.1 17.8 L35.7 11.2Z', r: 'M58.5 52.8 L47.1 59.4 L47.1 17.8 L58.5 11.2Z', t: 'M47.1 4.6 L58.5 11.2 L47.1 17.8 L35.7 11.2Z' },
+];
+function lockup(parent, size) {
+  const el = H('<div class="lockup"></div>');
+  const g = MARK.map((c, i) => `<g class="col" style="transform-origin:32px 60px"><path d="${c.l}" fill="#2b3a8c"/><path d="${c.r}" fill="#1c2560"/>${i < 2 ? `<path d="${c.t}" fill="#7b8ce8"/>` : ''}</g>`).join('');
+  el.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 64 64" style="overflow:visible">${g}<path class="cap" d="${MARK[2].t}" fill="#f0b13e"/></svg><div class="word" style="font-size:${Math.round(size * .72)}px"><span>Batch<span class="a">Wise</span></span></div>`;
+  parent.appendChild(el);
+  return el;
+}
+function lockAnim(el, t) {
+  el.querySelectorAll('.col').forEach((c, i) => { const p = back(lin(t, .1 + i * .16, .55 + i * .16)); c.style.transform = `translateY(${(1 - p) * 26}px) scaleY(${.2 + .8 * p})`; c.style.opacity = lin(t, .1 + i * .16, .25 + i * .16); });
+  const cap = el.querySelector('.cap'); const pc = back(lin(t, .7, 1.05)); cap.style.transform = `translateY(${(1 - pc) * -24}px)`; cap.style.opacity = lin(t, .7, .8);
+  const w = el.querySelector('.word'); const pw = eio(lin(t, 1.0, 1.6)); w.style.width = (pw * (w.firstChild.scrollWidth + 14)) + 'px'; w.style.opacity = pw;
+}
+
+// ---------------------------------------------------------------- small effects
+function sparkles(parent, n, seed, cx, cy, rx, ry, color = '#f2b705') {
+  const r = rng(seed); const out = [];
+  for (let i = 0; i < n; i++) {
+    const g = el('g', {}, parent);
+    el('path', { d: 'M0 -26 Q4 -4 26 0 Q4 4 0 26 Q-4 4 -26 0 Q-4 -4 0 -26Z', fill: i % 3 === 2 ? '#fff' : color }, g);
+    out.push({ g, x: cx + (r() - .5) * 2 * rx, y: cy + (r() - .5) * 2 * ry, d: r() * .6, s: .5 + r() * .8 });
+  }
+  return out;
+}
+function sparkAnim(sp, t, a, z) {
+  sp.forEach((s) => { const u = lin(t, a + s.d, a + s.d + .7); const k = Math.sin(u * Math.PI) * s.s * (t < z ? 1 : 0); s.g.setAttribute('transform', `translate(${s.x},${s.y}) scale(${k}) rotate(${u * 90})`); });
+}
+function confetti(parent, n, seed, x0, x1) {
+  const r = rng(seed); const out = [];
+  for (let i = 0; i < n; i++) { const g = el('rect', { x: -7, y: -12, width: 14, height: 24, rx: 3, fill: BOOKS[i % BOOKS.length] }, parent); out.push({ g, x: x0 + r() * (x1 - x0), v: 180 + r() * 260, d: r() * 1.2, sp: (r() - .5) * 720, sw: r() * 6 }); }
+  return out;
+}
+function confAnim(cf, t, a) { cf.forEach((c) => { const u = t - a - c.d; c.g.style.display = u > 0 ? '' : 'none'; if (u > 0) c.g.setAttribute('transform', `translate(${c.x + Math.sin(u * 3 + c.sw) * 30},${-40 + u * c.v}) rotate(${u * c.sp})`); }); }
+function sweat(parent) { return el('path', { d: 'M0 -22 Q14 0 10 10 Q0 22 -10 10 Q-14 0 0 -22Z', fill: '#8fd3ff', stroke: '#0b2a7a', 'stroke-width': 4, opacity: 0 }, parent); }
+function animEls(root, sel, fn) { root.querySelectorAll(sel).forEach(fn); }
+function twinkle(root, T) { animEls(root, '.twinkle', (s) => s.setAttribute('opacity', .35 + .65 * Math.abs(Math.sin(T * 1.7 + +s.dataset.ph)))); animEls(root, '.fairy', (s) => s.setAttribute('opacity', .55 + .45 * Math.abs(Math.sin(T * 2.4 + +s.dataset.ph)))); }
+function clockHands(id, hours) { const h = $(id + '-h'), m = $(id + '-m'); if (h) { h.setAttribute('transform', `rotate(${hours * 30})`); m.setAttribute('transform', `rotate(${hours * 360})`); } }
+function steam(id, T) { const s = $(id); if (s) s.setAttribute('transform', `translate(0,${-(T * 30) % 20}) scale(1,${1 + Math.sin(T * 3) * .06})`); s && s.setAttribute('opacity', .35 + .2 * Math.sin(T * 2)); }
+
+// ================================================================ S0 — title over the campus at dawn
+const S0 = scene('s0', setCampus('c0', 'dawn'));
+S0.ui.innerHTML = `
+  <div id="s0-pill" class="abs" style="left:0;right:0;top:70px;display:flex;justify-content:center;opacity:0"><div style="display:flex;align-items:center;gap:18px;padding:12px 30px 12px 12px;background:#fff;border:5px solid #0b2a7a;border-radius:999px;box-shadow:0 8px 0 rgba(11,42,122,.25)"><img src="assets/college-logo.png" style="width:62px;height:62px;border-radius:50%"><span class="display" style="font-size:32px;color:#0b2a7a">Jain College of Engineering</span><span class="mono" style="font-size:17px;color:#1546c8">Belagavi</span></div></div>
+  <div id="s0-title" class="abs popline" style="left:0;right:0;top:184px;text-align:center;font-size:100px;color:#0b2a7a;text-shadow:0 8px 0 #fff">${'Two weeks before'.split(' ').map((w) => `<span class="w">${w}</span>`).join(' ')} <span class="w hl">exams…</span></div>
+  <div id="s0-sub" class="abs mono" style="left:0;right:0;top:340px;text-align:center;font-size:26px;color:#0b2a7a;opacity:0"><span style="background:#fff;padding:12px 26px;border-radius:999px;border:4px solid #0b2a7a">A Batch Wise story</span></div>`;
+function r0(t, T) {
+  camAt(S0, 1.1 - .08 * eio(lin(t, 0, 5)), 0, 250 - 40 * eio(lin(t, 0, 5)));
+  $('c0-sun').setAttribute('transform', `translate(0,${80 * (1 - eout(lin(t, 0, 4.5)))})`);
+  $('c0-clouds').setAttribute('transform', `translate(${t * 14},0)`);
+  $('c0-birds').setAttribute('transform', `translate(${260 + t * 170},${300 - t * 26})`);
+  animEls(S0.root, '.bird', (b, i) => b.setAttribute('transform', `translate(0,${Math.sin(T * 9 + i) * 4})`));
+  const pp = back(lin(t, .3, .75)); set('s0-pill', { o: Math.min(lin(t, .3, .45), 1 - lin(t, 4.3, 4.8)), tf: `translateY(${(1 - pp) * -30}px)` });
+  $('s0-title').querySelectorAll('.w').forEach((w, i) => { const a = .8 + i * .16; const p = back(lin(t, a, a + .4)); w.style.opacity = Math.min(lin(t, a, a + .1), 1 - lin(t, 4.3, 4.8)); w.style.transform = `translateY(${(1 - p) * 60}px) scale(${.5 + .5 * p})`; });
+  set('s0-sub', { o: Math.min(lin(t, 1.9, 2.3), 1 - lin(t, 4.3, 4.8)) });
+}
+
+// ================================================================ S1 — library at night: the questions
+const S1 = scene('s1', setLibrary('lib'), deskLibrary('lib'));
+const a1 = buildCharacter('aarav', S1.actors);
+const QS = [
+  ['How do I understand this <i>difficult subject?</i>', 70, 200, 560], ['How should I prepare for my <i>exams?</i>', 1290, 170, 540],
+  ['Who can <i>explain my doubts?</i>', 110, 470, 480], ['Which <i>career path</i> should I choose?', 1330, 450, 500], ['How do I get an <i>internship?</i>', 690, 50, 540],
+];
+const TH1 = QS.map(([q, x, y, w]) => think(S1.ov, q, x, y, w, 930, 470));
+mkPop('p1', ['Every student has *questions.*', 'But who has the *answers?*']);
+const K1 = [[0, { x: 930, y: 1040, scale: 1.12, nod: 8, lookY: 8, turn: 6, armF: [-40, -70], armB: [-26, -80], brows: 'neutral', mouth: 'flat' }],
+  [1.0, { nod: 0, lookY: 0, brows: 'worried' }], [1.4, { armF: [-150, -60], mouth: 'sad' }], [3.4, { armF: [-150, -60] }], [3.9, { armF: [-40, -70] }],
+  [4.6, { armF: [-150, -60], armB: [150, 60], tilt: 0 }], [5.2, { tilt: -6, mouth: 'o' }], [7.4, { tilt: 6 }], [8.0, { armF: [-40, -70], armB: [-26, -80], tilt: 0 }]];
+function r1(t, T) {
+  camAt(S1, 1 + .1 * eio(lin(t, 0, 7.5)), 0, 40 * eio(lin(t, 0, 7.5)));
+  const st = track(K1, t);
+  if (t > 1.4 && t < 3.6 || t > 4.6 && t < 7.8) st.armF = [st.armF[0], st.armF[1] + Math.sin(T * 14) * 10];
+  pose(a1, st, T);
+  TH1.forEach((th, i) => thinkAnim(th, t, 1.0 + i * 1.15, 7.8, i));
+  clockHands('lib-clk', 11.6 + t * .35);
+  steam('lib-steam', T); twinkle(S1.root, T);
+  popAnim('p1', t, 8.0, 12.5, [8.2, 9.7]);
+}
+
+// ================================================================ S2 — classroom: the professor points to Rohan
+const S2 = scene('s2', setClassroom('cls'));
+const pr2 = buildCharacter('prof', S2.actors);
+const a2 = buildCharacter('aarav', S2.actors);
+const B2a = bubble(S2.ov, 'aarav', "Ma'am, I'm finding *Data* *Structures* difficult. I have doubts, and my exams are coming.", 1060, 420, 720, 300, 'l');
+const B2b = bubble(S2.ov, 'prof', "Don't worry. Ask our senior, *Rohan.* He is very good at this subject. He can help you.", 150, 420, 700, 560, 'r');
+const T2a = tag(S2.ov, 'prof', 'Dept. of CSE', 470, 960), T2b = tag(S2.ov, 'aarav', '2nd year · CSE', 1380, 960);
+const K2p = [[0, { x: 780, y: 1010, scale: 1.12, face: 1, armB: [128, 14], armF: [10, -8], propB: 'marker', brows: 'neutral', mouth: 'smile', turn: -4, lookX: -4 }],
+  [2.4, { armB: [128, 14], turn: -4 }], [3.0, { armB: [-8, 6], turn: 10, lookX: 0, brows: 'up' }], [7.4, { armF: [-60, -40], brows: 'happy' }], [9.0, { armF: [-75, -20] }], [10.4, { armF: [-60, -45] }], [11.8, { armF: [8, -6] }]];
+const K2a = [[0, { x: 2150, y: 1010, scale: 1.12, face: -1, walk: 0, brows: 'worried', mouth: 'flat' }], [2.8, { x: 1340, walk: W(8) }, 'span'],
+  [3.2, { armF: [-45, -40] }], [5.4, { armF: [-60, -30] }], [7.2, { armF: [8, -6] }], [10.8, { brows: 'worried', eyes: 'open', mouth: 'flat' }], [11.2, { brows: 'happy', eyes: 'happy', mouth: 'grin', nod: 0 }], [11.5, { nod: 10 }], [11.8, { nod: 0 }]];
+function r2(t, T) {
+  camAt(S2, 1.04 - .04 * eio(lin(t, 0, 3)), 0, 0);
+  const sp = track(K2p, t); const sa = track(K2a, t);
+  if (t < 2.6) sp.armB = [sp.armB[0] + Math.sin(T * 9) * 5, sp.armB[1] + Math.sin(T * 13) * 8];
+  sa.talk = bub(B2a, t, 3.1, 7.3); sp.talk = bub(B2b, t, 7.5, 12.0);
+  if (sp.talk) sp.mouth = 'talk';
+  pose(pr2, sp, T); pose(a2, sa, T);
+  tagAnim(T2a, t, .5, 3.4); tagAnim(T2b, t, 2.6, 6.2);
+  clockHands('cls-clk', 9.5 + t * .02);
+}
+
+// ================================================================ S3 — corridor: Rohan is busy
+const S3 = scene('s3', setCorridor('cor'));
+const ro3 = buildCharacter('rohan', S3.actors);
+const a3 = buildCharacter('aarav', S3.actors);
+const sw3 = sweat(S3.fx);
+const B3a = bubble(S3.ov, 'aarav', 'Rohan bhaiya… could you help me with Data Structures?', 1000, 430, 620, 260, 'l', 'small');
+const B3b = bubble(S3.ov, 'rohan', 'Not now! *Project* *review* in 10 minutes.', 240, 420, 600, 400, 'r');
+const T3 = tag(S3.ov, 'rohan', 'Final year · CSE', 380, 960);
+mkPop('p3', ['Seniors are *busy.*', 'Juniors *hesitate.*'], 'The help is right there — but out of reach');
+const K3r = [[0, { x: 640, y: 1010, scale: 1.12, face: 1, armF: [-30, -95], armB: [-15, -105], propF: 'laptop', nod: 8, lookY: 10, turn: 16, mouth: 'flat', brows: 'angry' }],
+  [6.8, { nod: 4 }], [8.8, { x: 640, walk: 0, face: -1 }], [11.0, { x: -340, walk: W(9) }, 'span']];
+const K3a = [[0, { x: 2150, y: 1010, scale: 1.12, face: -1, walk: 0, brows: 'worried', mouth: 'flat' }], [3.2, { x: 1240, walk: W(7) }, 'span'],
+  [3.4, { armF: [-25, -60] }], [6.8, { armF: [-25, -60] }], [7.4, { armF: [8, -6], mouth: 'o', brows: 'up' }], [9.2, { mouth: 'sad', brows: 'worried', nod: 0, tilt: 0 }], [9.8, { nod: 14, tilt: -7 }]];
+function r3(t, T) {
+  camAt(S3, 1.0 + .05 * eio(lin(t, 0, 9)), -30 * eio(lin(t, 0, 9)), 0);
+  const sr = track(K3r, t), sa = track(K3a, t);
+  if (t < 8.8) sr.armF = [sr.armF[0], sr.armF[1] + Math.sin(T * 18) * 4];
+  sa.talk = bub(B3a, t, 3.5, 6.9, 7); sr.talk = bub(B3b, t, 6.9, 9.8);
+  pose(ro3, sr, T); pose(a3, sa, T);
+  tagAnim(T3, t, .5, 3.6);
+  const so = t > 3.0 && t < 9.6 ? 1 : 0; const sy = ((t - 3) * 40) % 50;
+  sw3.setAttribute('opacity', so); sw3.setAttribute('transform', `translate(${sa.x + 70},${sa.y - 560 + sy})`);
+  popAnim('p3', t, 10.0, 12.5, [10.15, 10.9]);
+}
+
+// ================================================================ S4 — canteen: Ananya suggests Batch Wise
+const S4 = scene('s4', setCanteen('can'), tableCanteen('can'));
+const an4 = buildCharacter('ananya', S4.actors);
+const a4 = buildCharacter('aarav', S4.actors);
+S4.actors.insertBefore(a4.P.root, an4.P.root); // Aarav sits behind the table, Ananya stands in front of it
+const B4a = bubble(S4.ov, 'ananya', 'Hey, why so worried? Why don’t you try *Batch* *Wise?*', 80, 390, 640, 360, 'l');
+const B4b = bubble(S4.ov, 'aarav', 'Batch Wise? What is that?', 900, 360, 500, 120, 'l');
+const B4c = bubble(S4.ov, 'ananya', 'Connect with *seniors,* ask academic doubts, get *exam* help and *career* guidance!', 80, 390, 700, 360, 'l');
+const T4 = tag(S4.ov, 'ananya', 'Friend · 2nd year', 140, 960);
+const BADGE4 = H('<div class="badge" style="left:720px;top:70px"></div>'); S4.ov.appendChild(BADGE4);
+const LK4 = lockup(BADGE4, 120);
+const SP4 = sparkles(S4.fx, 12, 9, 720, 170, 420, 120);
+const K4n = [[0, { x: -260, y: 1030, scale: 1.08, face: 1, walk: 0, brows: 'neutral', mouth: 'smile' }], [2.2, { x: 420, walk: W(7) }, 'span'],
+  [2.4, { armF: [-30, -20], brows: 'up' }], [5.0, { armF: [8, -6] }], [7.0, { armF: [-70, -30], propF: 'phone', brows: 'happy' }], [10.6, { armF: [-160, 20], propF: 'phone', eyes: 'happy', mouth: 'grin' }]];
+const K4a = [[0, { x: 1000, y: 1050, scale: 1.08, face: 1, armF: [-5, -165], armB: [-30, -80], nod: 6, tilt: 6, brows: 'worried', mouth: 'sad' }],
+  [2.0, { face: 1 }], [2.4, { face: -1, armF: [-40, -70], nod: 0, tilt: 0, brows: 'up', mouth: 'o' }], [5.0, { armF: [-60, -40] }], [7.0, { armF: [-40, -70], brows: 'up', mouth: 'o' }], [10.2, { brows: 'happy', eyes: 'happy', mouth: 'grin' }]];
+function r4(t, T) {
+  camAt(S4, 1.02, 0, 0);
+  const sn = track(K4n, t), sa = track(K4a, t);
+  sn.talk = bub(B4a, t, 1.7, 5.0) || bub(B4c, t, 7.1, 10.4);
+  sa.talk = bub(B4b, t, 5.1, 7.0);
+  if (t > 10.6) sn.armF = [sn.armF[0], 20 + Math.sin(T * 10) * 22];
+  pose(an4, sn, T); pose(a4, sa, T);
+  tagAnim(T4, t, 1.2, 4.6);
+  const bp = back(lin(t, 10.2, 10.65)); set(BADGE4, { o: lin(t, 10.2, 10.3), tf: `translateX(-50%) scale(${.4 + .6 * bp}) rotate(${(1 - bp) * -6}deg)` });
+  lockAnim(LK4, t - 10.25); sparkAnim(SP4, t, 10.5, 12.5);
+  steam('can-steam', T);
+}
+
+// ================================================================ S5 — hostel room: discovering the app
+const S5 = scene('s5', setHostel('hos'), bedHostel('hos'));
+const a5 = buildCharacter('aarav', S5.actors);
+const glow5 = el('ellipse', { cx: 0, cy: 0, rx: 220, ry: 200, fill: 'url(#hos-glow)' }, S5.fx);
+const PH5 = phone(S5.ui, 1330, 92, 1, '10:40');
+const C5 = [call(S5.ui, '✓', 'Only verified students of your college', 540, 250), call(S5.ui, '?', 'Juniors ask · seniors answer', 700, 470), call(S5.ui, '★', 'Every answer stays for the next batch', 520, 690)];
+const K5 = [[0, { x: 760, y: 1060, scale: 1.1, face: 1, armF: [-30, -100], armB: [-20, -110], propF: 'phone', nod: 8, lookY: 8, turn: 14, brows: 'neutral', mouth: 'flat' }],
+  [1.2, { mouth: 'o', brows: 'up' }], [5.6, { mouth: 'smile', brows: 'happy' }], [7.4, { mouth: 'grin', eyes: 'happy' }]];
+function r5(t, T) {
+  const m = eio(lin(t, .6, 1.6));
+  camAt(S5, 1 + .04 * m, -420 * m, 0);
+  const sa = track(K5, t); sa.armF = [sa.armF[0], sa.armF[1] + (t > 2 && t < 7 ? Math.sin(T * 16) * 3 : 0)];
+  pose(a5, sa, T);
+  glow5.setAttribute('transform', `translate(${sa.x + 150},${sa.y - 400})`); glow5.setAttribute('opacity', .7 + .2 * Math.sin(T * 3));
+  const pp = back(lin(t, 1.0, 1.6)); set(PH5.el, { o: lin(t, 1.0, 1.15), tf: `translateY(${(1 - pp) * 140}px) rotate(${(1 - pp) * 6}deg)` });
+  screenOf(PH5, t < 2.8 ? STILL.welcome : t < 4.4 ? STILL.login : t < 5.8 ? STILL.intro : STILL.home);
+  callAnim(C5[0], t, 2.9, 9.8); callAnim(C5[1], t, 4.5, 9.8); callAnim(C5[2], t, 6.1, 9.8);
+  twinkle(S5.root, T);
+}
+
+// ================================================================ S6 — Batch Wise in action (ask → notify → answer → accept)
+const S6 = scene('s6', '');
+S6.cam.querySelector('.art').remove();
+const L6h = layer(S6.cam, 's6-hostel', setHostel('h6'), bedHostel('h6'));
+const L6p = layer(S6.cam, 's6-priya', setPriyaRoom('pr6'), deskPriya('pr6'));
+const L6r = layer(S6.cam, 's6-rohan', setRohanDesk('ro6'), deskRohan('ro6'));
+const a6 = buildCharacter('aarav', L6h.actors), p6 = buildCharacter('priya', L6p.actors), ro6 = buildCharacter('rohan', L6r.actors);
+const glow6 = el('ellipse', { cx: 0, cy: 0, rx: 220, ry: 200, fill: 'url(#h6-glow)' }, L6h.fx);
+const PH6 = phone(S6.ui, 1330, 110, 1, '10:52');
+const B6p = bubble(L6p.ov, 'priya', 'Oh, I know this one! *Let* *me* *help.*', 200, 330, 560, 380, 'r');
+const B6a = bubble(L6h.ov, 'aarav', 'FCFS, SJF, Round Robin… *now* *it* *makes* *sense!*', 160, 300, 640, 470, 'r');
+const B6r = bubble(L6r.ov, 'rohan', 'Web dev internship? I’ve been there. *Here’s* *my* *roadmap.*', 160, 330, 660, 420, 'r');
+const B6b = bubble(L6h.ov, 'aarav', 'A roadmap from a real senior. *Accepted!*', 160, 300, 620, 470, 'r');
+const T6p = tag(L6p.ov, 'priya', '3rd year · CSE', 90, 950), T6r = tag(L6r.ov, 'rohan', 'Final year · after his review', 90, 950);
+const STAMP = H('<div class="abs display" style="left:1210px;top:760px;padding:14px 26px;border-radius:18px;background:#2f8f5b;color:#fff;font-size:44px;border:5px solid #fff;box-shadow:0 10px 0 rgba(6,26,82,.35);opacity:0;z-index:5">✓ Accepted</div>'); S6.ui.appendChild(STAMP);
+const NOTE = H('<div class="abs" style="left:1180px;top:80px;width:470px;padding:18px 22px;border-radius:22px;background:#fff;border:4px solid #0b2a7a;box-shadow:0 8px 0 rgba(11,42,122,.25);display:flex;gap:14px;align-items:center;opacity:0;z-index:6"><div style="width:52px;height:52px;border-radius:14px;background:#0b2a7a;display:grid;place-items:center"><svg width="34" height="34" viewBox="0 0 64 64"><path d="M5.5 35.4 L16.9 42.0 L16.9 26.1 L5.5 19.5Z M20.6 44.1 L32.0 50.7 L32.0 22.3 L20.6 15.7Z M35.7 52.8 L47.1 59.4 L47.1 17.8 L35.7 11.2Z" fill="#6f82e8"/><path d="M28.3 35.4 L16.9 42.0 L16.9 26.1 L28.3 19.5Z M43.4 44.1 L32.0 50.7 L32.0 22.3 L43.4 15.7Z M58.5 52.8 L47.1 59.4 L47.1 17.8 L58.5 11.2Z" fill="#3f4fb0"/><path d="M16.9 12.9 L28.3 19.5 L16.9 26.1 L5.5 19.5Z M32.0 9.1 L43.4 15.7 L32.0 22.3 L20.6 15.7Z" fill="#b9c5ff"/><path d="M47.1 4.6 L58.5 11.2 L47.1 17.8 L35.7 11.2Z" fill="#f0b13e"/></svg></div><div><div class="mono" style="font-size:14px;color:#1546c8">Batch Wise · now</div><div id="note-tx" style="font:700 24px/1.2 Atkinson;margin-top:4px">A junior asked something you can help with</div></div></div>'); S6.ui.appendChild(NOTE);
+$('steps').innerHTML = ['Ask', 'Seniors notified', 'Answer', 'Accept'].map((s, i) => `${i ? '<div class="ln"></div>' : ''}<div class="st" data-i="${i}"><i>${i + 1}</i>${s}</div>`).join('');
+const K6a = [[0, { x: 560, y: 1060, scale: 1.12, face: 1, armF: [-30, -100], armB: [-20, -110], propF: 'phone', nod: 8, lookY: 8, turn: 14, brows: 'neutral', mouth: 'flat' }],
+  [10.3, { nod: 0, lookY: 0, brows: 'up', mouth: 'o' }], [11.0, { armF: [-165, 10], armB: [165, -10], brows: 'happy', eyes: 'happy', mouth: 'grin' }], [13.2, { armF: [-30, -100], armB: [-20, -110], nod: 8, lookY: 8, brows: 'neutral', eyes: 'open', mouth: 'smile' }],
+  [21.3, { nod: 0, lookY: 0, brows: 'up', mouth: 'o' }], [22.0, { armF: [-165, 10], armB: [165, -10], brows: 'happy', eyes: 'happy', mouth: 'grin' }]];
+const K6p = [[0, { x: 600, y: 1050, scale: 1.1, face: 1, armF: [-30, -100], armB: [-20, -110], propF: 'phone', nod: 6, lookY: 6, turn: 14, brows: 'up', mouth: 'smile' }], [5.8, { eyes: 'happy', brows: 'happy' }], [8.2, { eyes: 'open' }]];
+const K6r = [[0, { x: 600, y: 1050, scale: 1.1, face: 1, armF: [-30, -100], armB: [-20, -110], propF: 'phone', nod: 6, lookY: 6, turn: 14, brows: 'neutral', mouth: 'smile' }], [18.0, { brows: 'happy', eyes: 'happy', mouth: 'grin' }], [19.0, { eyes: 'open', mouth: 'smile' }]];
+function iris(L, t, a, z) { // opens from the phone, closes back into it
+  const on = t >= a && t <= z;
+  L.root.style.display = on ? '' : 'none';
+  if (!on) return;
+  const r = 2300 * Math.min(eio(lin(t, a, a + .6)), 1 - eio(lin(t, z - .5, z)));
+  L.root.style.clipPath = `circle(${r}px at 1532px 556px)`;
+}
+function r6(t, T) {
+  camAt(S6, 1, 0, 0);
+  iris(L6p, t, 5.2, 10.1); iris(L6r, t, 17.4, 21.2);
+  const sa = track(K6a, t);
+  const typing = t < 5 || t > 13.4 && t < 17.3;
+  if (typing) sa.armF = [sa.armF[0], sa.armF[1] + Math.sin(T * 16) * 4];
+  if (t > 11 && t < 13 || t > 22) { sa.armF = [sa.armF[0], sa.armF[1] + Math.sin(T * 9) * 14]; sa.bob = -Math.abs(Math.sin(T * 6)) * 26; }
+  sa.talk = bub(B6a, t, 10.7, 13.2) || bub(B6b, t, 22.2, 25);
+  pose(a6, sa, T);
+  glow6.setAttribute('transform', `translate(${sa.x + 150},${sa.y - 400})`); glow6.setAttribute('opacity', .6);
+  const sp = track(K6p, t); if (t > 8.2) sp.armF = [sp.armF[0], sp.armF[1] + Math.sin(T * 16) * 4];
+  sp.talk = bub(B6p, t, 5.9, 8.6); pose(p6, sp, T);
+  const sr = track(K6r, t); if (t > 19.4) sr.armF = [sr.armF[0], sr.armF[1] + Math.sin(T * 16) * 4];
+  sr.talk = bub(B6r, t, 17.9, 21.0); pose(ro6, sr, T);
+  tagAnim(T6p, t, 5.6, 9.8); tagAnim(T6r, t, 17.8, 21.0);
+  // phone
+  const pp = back(lin(t, 0, .5)); set(PH6.el, { o: 1, tf: `translateY(${(1 - pp) * 80}px)` });
+  let src;
+  if (t < 5.2) src = seqFrame('ask-os', t, .3, 4.9);
+  else if (t < 6.8) src = SEQ['priya-notif'][0];
+  else if (t < 8.2) src = SEQ['priya-foryou'][0];
+  else if (t < 10.0) src = SEQ['priya-compose'][0];
+  else if (t < 13.4) src = seqFrame('aarav-answer-os', t, 10.1, 13.1);
+  else if (t < 17.4) src = seqFrame('ask-web', t, 13.5, 17.2);
+  else if (t < 21.1) src = SEQ['rohan-notif'][0];
+  else src = seqFrame('aarav-answer-web', t, 21.2, 24.2);
+  screenOf(PH6, src);
+  // notification card drops onto the phone when seniors are notified
+  const nOn = t > 5.3 && t < 7.0 || t > 17.5 && t < 19.0; const na = t < 12 ? 5.3 : 17.5;
+  $('note-tx').textContent = t < 12 ? 'A junior asked about OS scheduling. You can help.' : 'A junior asked about Web Development internships.';
+  const np = back(lin(t, na, na + .45)); set(NOTE, { o: nOn ? Math.min(lin(t, na, na + .1), 1 - lin(t, na + 1.4, na + 1.7)) : 0, tf: `translateY(${(1 - np) * -80}px)` });
+  const sp2 = back(lin(t, 22.4, 22.8)); set(STAMP, { o: t > 22.4 ? lin(t, 22.4, 22.5) : 0, tf: `scale(${2.2 - 1.2 * sp2}) rotate(-8deg)` });
+  // step tracker
+  const step = t < 5.2 ? 0 : t < 6.8 ? 1 : t < 10.0 ? 2 : t < 13.4 ? 3 : t < 17.4 ? 0 : t < 18.4 ? 1 : t < 21.1 ? 2 : 3;
+  $('steps').querySelectorAll('.st').forEach((s, i) => { s.classList.toggle('on', i === step); s.classList.toggle('done', i < step); });
+  set('steps', { o: Math.min(lin(t, .2, .6), 1 - lin(t, 24.4, 24.9)) });
+  twinkle(S6.root, T);
+}
+
+// ================================================================ S7 — impact panels
+const S7 = scene('s7', `<rect width="1920" height="1080" fill="#1546c8"/><g opacity=".12">${[...Array(18)].map((_, i) => `<path d="M960 1200 L${960 + Math.cos(i * Math.PI / 9) * 2400} ${1200 + Math.sin(i * Math.PI / 9) * 2400} L${960 + Math.cos(i * Math.PI / 9 + .17) * 2400} ${1200 + Math.sin(i * Math.PI / 9 + .17) * 2400}Z" fill="#fff"/>`).join('')}</g>`);
+S7.ui.innerHTML = '<div id="s7-head" class="abs popline" style="left:0;right:0;top:56px;text-align:center;font-size:76px"><span class="w">What</span> <span class="w">changed</span> <span class="w">for</span> <span class="w hl">Aarav</span></div>';
+const PANELS = [
+  { x: 100, rot: -3, cap: 'Doubts <s>→</s> clarity', bg: panelExam('pe'), front: panelExamDesk() },
+  { x: 700, rot: 2, cap: 'Confusion <s>→</s> confidence', bg: panelLab('pl'), front: panelLabDesk() },
+  { x: 1300, rot: -2, cap: 'Questions <s>→</s> opportunities', bg: panelOffer('po'), front: '' },
+];
+PANELS.forEach((p, i) => {
+  p.wrap = H(`<div class="pwrap" style="left:${p.x}px;top:250px"><div class="panel" style="opacity:1;inset:0"><svg viewBox="0 0 800 1000"><g class="bg">${p.bg}</g><g class="actors"></g><g class="front">${p.front}</g><g class="fx"></g></svg></div><div class="ribbon">${p.cap}</div></div>`);
+  S7.ui.appendChild(p.wrap);
+  p.actors = p.wrap.querySelector('.actors'); p.fx = p.wrap.querySelector('.fx');
+});
+const i7a = buildCharacter('aarav', PANELS[0].actors);
+const i7b = buildCharacter('aarav', PANELS[1].actors), i7n = buildCharacter('ananya', PANELS[1].actors);
+const i7c = buildCharacter('aarav', PANELS[2].actors);
+const CF7 = confetti(PANELS[2].fx, 30, 3, 40, 760);
+const SP7 = sparkles(PANELS[0].fx, 6, 5, 420, 260, 220, 120);
+function r7(t, T) {
+  $('s7-head').querySelectorAll('.w').forEach((w, i) => { const p = back(lin(t, .1 + i * .12, .5 + i * .12)); w.style.opacity = Math.min(lin(t, .1 + i * .12, .2 + i * .12), 1 - lin(t, 9.4, 9.9)); w.style.transform = `translateY(${(1 - p) * 40}px) scale(${.5 + .5 * p})`; });
+  PANELS.forEach((p, i) => { const a = .5 + i * 2.6; const q = back(lin(t, a, a + .55)); set(p.wrap, { o: Math.min(lin(t, a, a + .12), 1 - lin(t, 9.4, 9.9)), tf: `translateY(${(1 - q) * 300}px) rotate(${p.rot * q + (1 - q) * 12}deg)` }); });
+  pose(i7a, { x: 400, y: 960, scale: .95, face: 1, armF: [-35, -95 + Math.sin(T * 14) * 6], armB: [-20, -105], propF: 'pen', nod: 8, lookY: 8, turn: 12, mouth: 'smile', brows: 'happy' }, T);
+  sparkAnim(SP7, t, 1.4, 9);
+  const up = t > 4.2;
+  pose(i7b, { x: 300, y: 980, scale: .9, face: 1, armF: up ? [-165, 10 + Math.sin(T * 9) * 10] : [-40, -70], armB: up ? [165, -10] : [-26, -80], eyes: up ? 'happy' : 'open', mouth: up ? 'grin' : 'smile', brows: 'happy', turn: 12 }, T);
+  pose(i7n, { x: 540, y: 990, scale: .88, face: -1, armF: up ? [-165, 10 + Math.sin(T * 9 + 1) * 10] : [-40, -70], armB: up ? [165, -10] : [-26, -80], eyes: up ? 'happy' : 'open', mouth: up ? 'grin' : 'talk', brows: 'happy', turn: 12 }, T);
+  $('pl-ok').setAttribute('transform', `translate(470,250) scale(${back(lin(t, 4.1, 4.5))})`);
+  const lu = eio(lin(t, 6.0, 6.8));
+  pose(i7c, { x: 400, y: 960, scale: 1.0, face: 1, armF: [-30 - 110 * lu, -100 + 60 * lu], armB: [-10 + 175 * lu, -6], propF: 'letter', eyes: lu > .5 ? 'happy' : 'open', mouth: lu > .5 ? 'grin' : 'o', brows: 'happy', bob: -Math.abs(Math.sin(T * 6)) * 18 * lu }, T);
+  confAnim(CF7, t, 6.3);
+}
+
+// ================================================================ S8 — finale on campus
+const S8 = scene('s8', setCampus('c8', 'golden'));
+const CAST8 = [['prof', 330], ['priya', 650], ['aarav', 960], ['ananya', 1270], ['rohan', 1590]].map(([n, x], i) => ({ ch: buildCharacter(n, S8.actors), x, i }));
+S8.ui.innerHTML = `
+  <div id="s8-top" class="abs" style="left:0;right:0;top:0;height:420px;background:linear-gradient(180deg,rgba(11,42,122,.62),rgba(11,42,122,0));opacity:0"></div>
+  <div id="s8-line" class="abs popline" style="left:0;right:0;top:110px;text-align:center;font-size:74px">${'Juniors ask. Seniors answer.'.split(' ').map((w) => `<span class="w">${w}</span>`).join(' ')}<br><span class="w">Every</span> <span class="w">answer</span> <span class="w">stays</span> <span class="w">for</span> <span class="w">the</span> <span class="w hl">next</span> <span class="w hl">batch.</span></div>
+  <div id="s8-scrim" class="abs" style="inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(21,70,200,.9),rgba(11,42,122,.97) 70%);opacity:0"></div>
+  <div id="s8-intro" class="abs mono" style="left:0;right:0;top:206px;text-align:center;font-size:28px;color:#f2b705;letter-spacing:.4em;opacity:0">Introducing</div>
+  <div id="s8-card" class="badge" style="left:50%;top:280px;padding:40px 70px;transform-origin:50% 50%"></div>
+  <div id="s8-desc" class="abs" style="left:300px;right:300px;top:560px;text-align:center;font:400 44px/1.3 Atkinson;color:#fff;opacity:0">A student-to-student guidance platform that bridges the gap between <b style="color:#f2b705">juniors</b> and <b style="color:#f2b705">seniors</b>.</div>
+  <div id="s8-tag" class="abs" style="left:0;right:0;top:720px;display:flex;justify-content:center;gap:26px">${['Connect.', 'Ask.', 'Learn.', 'Grow.'].map((w) => `<span class="w display" style="display:inline-block;padding:16px 38px;border-radius:999px;background:#f2b705;color:#0b2a7a;font-size:58px;border:5px solid #fff;box-shadow:0 9px 0 #061a52;opacity:0">${w}</span>`).join('')}</div>
+  <div id="s8-because" class="abs display" style="left:0;right:0;top:880px;text-align:center;font-size:46px;color:#fff;opacity:0">Because every question deserves the right guidance.</div>
+  <div id="s8-foot" class="abs mono" style="left:0;right:0;bottom:44px;text-align:center;font-size:18px;color:#c9d6f2;opacity:0">Mini Project 2026–27 · Department of CSE · Jain College of Engineering, Belagavi</div>`;
+const LK8 = lockup($('s8-card'), 150);
+const CF8 = confetti(S8.fx, 60, 8, 60, 1860);
+function r8(t, T) {
+  camAt(S8, 1.0 + .04 * eio(lin(t, 0, 6)), 0, 0);
+  $('c8-clouds').setAttribute('transform', `translate(${t * 10},0)`);
+  $('c8-birds').setAttribute('transform', `translate(${-200 + t * 150},${260})`);
+  animEls(S8.root, '.bird', (b, i) => b.setAttribute('transform', `translate(0,${Math.sin(T * 9 + i) * 4})`));
+  CAST8.forEach(({ ch, x, i }) => {
+    const a = .2 + i * .22; const p = back(lin(t, a, a + .5));
+    const wave = t > 1.8 && t < 5.2;
+    pose(ch, { x, y: 1040 + (1 - p) * 700, scale: .98, face: x < 960 ? 1 : x > 960 ? -1 : 1, armF: wave && (i % 2 === 0) ? [-155, 15 + Math.sin(T * 10 + i) * 22] : [-150 * (wave ? 1 : 0) + 8, -6], armB: wave && i % 2 ? [150, -15 + Math.sin(T * 10 + i) * 22] : [-8, 6], eyes: t > 1.6 ? 'happy' : 'open', mouth: 'grin', brows: 'happy', bob: wave ? -Math.abs(Math.sin(T * 5 + i)) * 16 : 0 }, T);
+  });
+  confAnim(CF8, t, 1.2);
+  $('s8-line').querySelectorAll('.w').forEach((w, i) => { const a = 1.0 + i * .16; const p = back(lin(t, a, a + .4)); w.style.opacity = Math.min(lin(t, a, a + .1), 1 - lin(t, 5.0, 5.4)); w.style.transform = `translateY(${(1 - p) * 50}px) scale(${.5 + .5 * p})`; });
+  set('s8-top', { o: Math.min(lin(t, .8, 1.4), 1 - lin(t, 5.0, 5.6)) });
+  set('s8-scrim', { o: eio(lin(t, 5.2, 6.0)) });
+  set('s8-intro', { o: Math.min(lin(t, 5.8, 6.4), 1), letterSpacing: (.4 - .2 * eout(lin(t, 5.8, 7))) + 'em' });
+  const cp = back(lin(t, 6.0, 6.5)); set('s8-card', { o: lin(t, 6.0, 6.1), tf: `translateX(-50%) scale(${.5 + .5 * cp})` });
+  lockAnim(LK8, t - 6.1);
+  set('s8-desc', { o: lin(t, 7.9, 8.5), tf: `translateY(${(1 - eout(lin(t, 7.9, 8.6))) * 30}px)` });
+  $('s8-tag').querySelectorAll('.w').forEach((w, i) => { const a = 10.0 + i * .45; const p = back(lin(t, a, a + .4)); w.style.opacity = lin(t, a, a + .1); w.style.transform = `translateY(${(1 - p) * 40}px) scale(${.5 + .5 * p})`; });
+  set('s8-because', { o: lin(t, 12.8, 13.5), tf: `translateY(${(1 - eout(lin(t, 12.8, 13.6))) * 24}px)` });
+  set('s8-foot', { o: lin(t, 13.6, 14.4) });
+}
+
+// ================================================================ frame
+const RENDER = { s0: r0, s1: r1, s2: r2, s3: r3, s4: r4, s5: r5, s6: r6, s7: r7, s8: r8 };
+function renderAt(T) {
+  popLevel = 0;
+  Object.values(POPS).forEach((p) => p.el.style.display = 'none');
+  for (const [id, a, d] of SC) {
+    const on = (T >= a && T < a + d) || (id === 's8' && T >= a);
+    $(id).style.display = on ? 'block' : 'none';
+    if (on) RENDER[id](T - a, T);
+  }
+  set('popbg', { o: popLevel });
+  // scene chip
+  const cur = SC.find(([id, a, d]) => T >= a && T < a + d);
+  const c = cur && CHIPS[cur[0]];
+  if (c) {
+    const [, a, d] = cur; const t = T - a; const p = back(lin(t, .5, .9));
+    const ch = $('chip'); if (ch.dataset.k !== cur[0]) { ch.dataset.k = cur[0]; ch.innerHTML = `<span class="n">${c[0]}</span><span class="pl">${c[1]}</span><span class="tm">${c[2]}</span>`; }
+    set(ch, { o: Math.min(lin(t, .5, .6), 1 - lin(t, d - 2.8, d - 2.5)), tf: `translateX(${(1 - p) * -80}px)` });
+  } else set('chip', { o: 0 });
+  if (!(cur && cur[0] === 's6')) set('steps', { o: 0 });
+  // wipes at each scene boundary
+  const bands = $('wipe').children; let shown = false;
+  for (const [, a] of SC.slice(1)) {
+    if (T > a - .55 && T < a + .55) {
+      const u = eio(lin(T, a - .55, a + .55)); shown = true;
+      [0, 1, 2].forEach((i) => { bands[i].style.left = (-3300 + 6000 * u + i * 170) + 'px'; bands[i].style.display = ''; });
+    }
+  }
+  if (!shown) for (const b of bands) b.style.display = 'none';
+  set('fade', { o: lin(T, TOTAL - .6, TOTAL) });
+}
+// Wait for every visible phone screen to decode before a frame is captured.
+function settle() { return Promise.all(PHONES.filter((p) => p.img.src && !p.img.complete).map((p) => p.img.decode().catch(() => {}))); }
+function preload() {
+  const all = [...Object.values(STILL), ...Object.values(SEQ).flat(), 'assets/college-logo.png'];
+  return Promise.all(all.map((src) => new Promise((r) => { const i = new Image(); i.onload = i.onerror = () => r(); i.src = src; })));
+}
+window.renderAt = renderAt; window.TOTAL = TOTAL; window.settle = settle;
+window.ready = document.fonts.ready.then(preload);
+if (!P.has('render')) {
+  window.ready.then(() => { const t0 = performance.now() - (parseFloat(P.get('t') || 0) * 1000); const loop = () => { renderAt(((performance.now() - t0) / 1000) % TOTAL); requestAnimationFrame(loop); }; loop(); });
+}
+</script>
+</body>
+</html>
