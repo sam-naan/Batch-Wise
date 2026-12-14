@@ -11,7 +11,7 @@ export function Steps({ labels, current }: { labels: string[]; current: number }
             aria-hidden
             className={cn(
               'flex size-7 items-center justify-center rounded-full font-mono text-xs font-medium',
-              i < current && 'bg-good text-white dark:text-bg',
+              i < current && 'bg-good text-white',
               i === current && 'bg-indigo text-bg',
               i > current && 'bg-surface-2 text-muted',
             )}

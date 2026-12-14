@@ -39,9 +39,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         collegeName={viewer.college.name}
       />
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line/70 bg-bg/80 px-4 backdrop-blur-lg lg:justify-end lg:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between on-chrome border-b border-white/10 bg-chrome px-4 text-white lg:justify-end lg:px-8">
           <Link href="/" className="min-w-0 lg:hidden" aria-label="Home">
-            <CollegeBrand />
+            <CollegeBrand tone="light" />
           </Link>
           <div className="flex items-center gap-1">
             <NotificationBell userId={viewer.id} initialUnread={count ?? 0} />

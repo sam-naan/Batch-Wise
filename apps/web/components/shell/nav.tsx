@@ -51,9 +51,9 @@ export function Sidebar({ profileHref, showMod, showAdmin, collegeName }: NavPro
     ...(showAdmin ? [{ href: '/admin', label: 'Admin', icon: LayoutDashboard }] : []),
   ];
   return (
-    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line px-3 py-5 lg:flex">
+    <aside className="on-chrome sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-white/10 bg-chrome px-3 py-5 text-chrome-ink lg:flex">
       <Link href="/" className="px-1" aria-label={`${collegeName} home`}>
-        <CollegeBrand />
+        <CollegeBrand tone="light" />
       </Link>
       <Link
         href="/ask"
@@ -73,12 +73,12 @@ export function Sidebar({ profileHref, showMod, showAdmin, collegeName }: NavPro
               aria-current={active ? 'page' : undefined}
               className={cn(
                 'group relative flex h-10 items-center gap-3 rounded-[var(--radius-control)] px-3 text-[15px] transition-colors',
-                active ? 'font-bold text-indigo' : 'text-ink hover:bg-surface-2',
+                active ? 'font-bold text-white' : 'text-chrome-ink/80 hover:bg-white/5 hover:text-white',
               )}
             >
               {active ? (
-                <span aria-hidden className="nav-pill absolute inset-0 -z-10 rounded-[var(--radius-control)] bg-indigo-soft">
-                  <span className="absolute top-2 bottom-2 left-0 w-[3px] rounded-full bg-indigo" />
+                <span aria-hidden className="nav-pill absolute inset-0 -z-10 rounded-[var(--radius-control)] bg-white/10">
+                  <span className="absolute top-2 bottom-2 left-0 w-[3px] rounded-full bg-accent" />
                 </span>
               ) : null}
               <item.icon
@@ -92,8 +92,8 @@ export function Sidebar({ profileHref, showMod, showAdmin, collegeName }: NavPro
         })}
       </nav>
       <div className="mt-auto space-y-3 pt-4">
-        <SignOutButton />
-        <p className="mark-hover flex items-center gap-1.5 px-3 text-xs text-muted">
+        <SignOutButton variant="chrome" />
+        <p className="mark-hover flex items-center gap-1.5 px-3 text-xs text-chrome-muted">
           Powered by <Logo className="text-xs" size={18} />
         </p>
       </div>
@@ -115,7 +115,7 @@ export function BottomNav({ profileHref }: { profileHref: string }) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/85 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_-20px_var(--tile-shadow)] backdrop-blur-xl backdrop-saturate-150 lg:hidden"
+      className="on-chrome fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-chrome pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul className="mx-auto grid max-w-lg grid-cols-5">
         {items.map((item) => {
@@ -143,11 +143,11 @@ export function BottomNav({ profileHref }: { profileHref: string }) {
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'flex h-16 flex-col items-center justify-center gap-1 text-xs transition-colors active:scale-95',
-                  active ? 'font-bold text-indigo' : 'text-muted',
+                  active ? 'font-bold text-white' : 'text-chrome-muted',
                 )}
               >
                 <span className="relative isolate flex h-7 w-12 items-center justify-center">
-                  {active ? <span aria-hidden className="nav-pill absolute inset-0 -z-10 rounded-full bg-indigo-soft" /> : null}
+                  {active ? <span aria-hidden className="nav-pill absolute inset-0 -z-10 rounded-full bg-white/15" /> : null}
                   <item.icon className="size-5" strokeWidth={active ? 2.1 : 1.75} aria-hidden />
                 </span>
                 {item.label}

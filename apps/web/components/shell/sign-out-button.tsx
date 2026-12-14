@@ -7,12 +7,12 @@ import { Button } from '@/components/ui/button';
 import { createClient } from '@/lib/supabase/client';
 import { clearViewerCache } from '@/lib/viewer-cache';
 
-export function SignOutButton({ everywhere = false }: { everywhere?: boolean }) {
+export function SignOutButton({ everywhere = false, variant = 'ghost' }: { everywhere?: boolean; variant?: 'ghost' | 'chrome' }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   return (
     <Button
-      variant="ghost"
+      variant={variant}
       loading={pending}
       icon={<LogOut className="size-4" aria-hidden />}
       onClick={async () => {

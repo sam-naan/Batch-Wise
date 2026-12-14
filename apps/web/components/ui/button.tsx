@@ -3,14 +3,15 @@ import type { ComponentProps, ReactNode } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { cn } from './cn';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'destructive' | 'quiet';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'destructive' | 'quiet' | 'chrome';
 type Size = 'sm' | 'md';
 
 const variants: Record<Variant, string> = {
   primary: 'btn-key bg-accent text-accent-ink hover:brightness-[1.03]',
   secondary: 'bg-ink text-bg hover:-translate-y-px hover:opacity-90 active:scale-[.97]',
   ghost: 'border border-line bg-surface text-ink shadow-[inset_0_1px_0_var(--tile-hi),0_1px_0_var(--tile-edge)] hover:-translate-y-px hover:bg-surface-2 active:translate-y-0 active:scale-[.97]',
-  destructive: 'bg-danger text-white hover:brightness-95 active:scale-[.97] dark:text-bg',
+  destructive: 'bg-danger text-white hover:brightness-95 active:scale-[.97]',
+  chrome: 'border border-white/15 bg-white/10 text-white hover:bg-white/20 active:scale-[.97]',
   quiet: 'text-muted hover:bg-surface-2 hover:text-ink active:scale-[.97]',
 };
 

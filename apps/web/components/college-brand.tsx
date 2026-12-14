@@ -2,7 +2,7 @@ import Image from 'next/image';
 import { COLLEGE } from '@/lib/college';
 
 /** College logo + name. `hero` is the large login-page version. */
-export function CollegeBrand({ variant = 'compact' }: { variant?: 'hero' | 'compact' }) {
+export function CollegeBrand({ variant = 'compact', tone = 'default' }: { variant?: 'hero' | 'compact'; tone?: 'default' | 'light' }) {
   if (variant === 'hero') {
     return (
       <div className="flex flex-col items-center text-center">
@@ -29,8 +29,8 @@ export function CollegeBrand({ variant = 'compact' }: { variant?: 'hero' | 'comp
     <span className="inline-flex max-w-full min-w-0 items-center gap-2.5">
       <Image src={COLLEGE.logo} alt="" width={36} height={36} className="size-9 shrink-0" />
       <span className="min-w-0 leading-tight">
-        <span className="block font-display text-[15px] font-extrabold text-balance">{COLLEGE.name}</span>
-        <span className="block truncate text-xs text-muted">Batch Wise · {COLLEGE.city}</span>
+        <span className={`block font-display text-[15px] font-extrabold text-balance ${tone === 'light' ? 'text-white' : ''}`}>{COLLEGE.name}</span>
+        <span className={`block truncate text-xs ${tone === 'light' ? 'text-chrome-muted' : 'text-muted'}`}>Batch Wise · {COLLEGE.city}</span>
       </span>
     </span>
   );
