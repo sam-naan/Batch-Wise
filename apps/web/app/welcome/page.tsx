@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { AnswerScene, AskScene, GrowScene } from '@/components/landing/scenes';
+import { Logo } from '@/components/logo';
 import { COLLEGE } from '@/lib/college';
 
 export const metadata: Metadata = {
@@ -29,20 +30,17 @@ export default function Welcome() {
         <span className="land-orb absolute -bottom-24 left-1/4 size-72 rounded-full bg-[#7b8ce8]/30 blur-3xl" style={{ '--t': '22s' } as React.CSSProperties} />
       </div>
 
-      <header className="land-in mx-auto flex h-14 w-full max-w-lg shrink-0 items-center justify-between gap-3 px-5" style={{ '--i': 0 } as React.CSSProperties}>
-        <span className="inline-flex min-w-0 items-center gap-2.5">
-          <Image src={COLLEGE.logo} alt="" width={32} height={32} className="size-8 shrink-0 rounded-full bg-white p-0.5" />
-          <span className="truncate font-display text-[13px] font-bold sm:text-[15px]">{COLLEGE.name}</span>
-        </span>
-        <Link href="/login" className="shrink-0 rounded-full border border-white/25 px-4 py-1.5 text-sm font-bold transition hover:bg-white/10 active:scale-95">
-          Sign in
-        </Link>
+      {/* The app title starts in the middle of the screen, then glides up into the header (see .land-title). */}
+      <header className="relative z-10 flex h-14 shrink-0 items-center justify-center">
+        <div className="land-title">
+          <Logo className="text-xl" size={28} />
+        </div>
       </header>
 
       <main className="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col items-center px-5 pb-5 text-center">
         <div className="shrink-0">
           <p className="land-in text-[11px] font-bold tracking-[0.2em] text-white/60 uppercase" style={{ '--i': 2 } as React.CSSProperties}>
-            Batch Wise · {COLLEGE.city}
+            Question board · {COLLEGE.city}
           </p>
           <h1 className="land-in mt-1.5 font-display text-[clamp(1.85rem,8vw,2.75rem)] leading-[1.05] font-extrabold tracking-[-0.03em]" style={{ '--i': 3 } as React.CSSProperties}>
             Ask the batches above <span className="text-[#f0b13e]">you.</span>
