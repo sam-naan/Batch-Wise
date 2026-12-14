@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
-import { LoaderCircle, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Check, LoaderCircle, Search, SlidersHorizontal, X } from 'lucide-react';
 import { cn } from '@/components/ui/cn';
 import { SEMESTERS } from '@/lib/constants';
 
@@ -18,12 +18,9 @@ function buildHref(q: string, subject: string, semester: string, status: string)
   return qs ? `/?${qs}` : '/';
 }
 
-const selectClass =
-  'h-9 w-full rounded-[var(--radius-control)] border border-line bg-surface px-2.5 text-sm focus:border-indigo focus:outline-none focus:ring-2 focus:ring-indigo/25';
-
 /**
- * One short search box. Results update as you type; Enter searches at once, "/" jumps to the box, and the
- * subject and semester filters sit behind a single Filters button.
+ * One short search box that searches as you type, with a Filters panel: semester pills and subject chips
+ * grouped by semester (your own branch only). Everything applies at once; active filters show as removable chips.
  */
 export function SearchBar({
   q,
@@ -31,18 +28,20 @@ export function SearchBar({
   semester,
   status,
   subjects,
+  currentSemester,
 }: {
   q: string;
   subject: string;
   semester: string;
   status: string;
   subjects: Option[];
+  currentSemester?: number | null;
 }) {
   const router = useRouter();
   const [text, setText] = useState(q);
   const [sub, setSub] = useState(subject);
   const [sem, setSem] = useState(semester);
-  const [open, setOpen] = useState(Boolean(subject || semester));
+  const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const input = useRef<HTMLInputElement>(null);
   const current = useRef(buildHref(q, subject, semester, status));
@@ -59,7 +58,7 @@ export function SearchBar({
 
   // Search as you type, after a short pause.
   useEffect(() => {
-    const timer = setTimeout(() => go(text, sub, sem), 300);
+    const timer = setTimeout(() => go(text, sub, sem), 280);
     return () => clearTimeout(timer);
   }, [text, sub, sem, go]);
 
@@ -83,16 +82,34 @@ export function SearchBar({
     return () => document.removeEventListener('keydown', onKey);
   }, []);
 
+  const pick = (nextSub: string, nextSem: string) => {
+    setSub(nextSub);
+    setSem(nextSem);
+    go(text, nextSub, nextSem); // filters apply on tap, without waiting for the typing pause
+  };
+
   const active = (sub ? 1 : 0) + (sem ? 1 : 0);
+  const subjectName = subjects.find((s) => String(s.id) === sub)?.name;
   const bySemester = new Map<number | null, Option[]>();
   subjects.forEach((s) => bySemester.set(s.semester, [...(bySemester.get(s.semester) ?? []), s]));
-  const groups = [...bySemester.entries()].sort(([a], [b]) => (a ?? 99) - (b ?? 99));
+  const groups = [...bySemester.entries()].sort(([a], [b]) => {
+    // Your own semester first, then the rest in order.
+    if (a === currentSemester) return -1;
+    if (b === currentSemester) return 1;
+    return (a ?? 99) - (b ?? 99);
+  });
+
+  const pill = (on: boolean) =>
+    cn(
+      'inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors active:scale-95',
+      on ? 'border-indigo bg-indigo text-bg' : 'border-line bg-surface hover:border-indigo/50 hover:bg-indigo-soft',
+    );
 
   return (
     <form
       action="/"
       role="search"
-      className="space-y-2"
+      className="space-y-2.5"
       onSubmit={(event) => {
         event.preventDefault();
         go(text, sub, sem);
@@ -103,7 +120,7 @@ export function SearchBar({
           <label htmlFor="q" className="sr-only">
             Search questions
           </label>
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-muted" aria-hidden />
           <input
             ref={input}
             id="q"
@@ -114,7 +131,7 @@ export function SearchBar({
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Search questions"
-            className="h-10 w-full rounded-[var(--radius-control)] border border-line bg-surface pr-16 pl-9 text-[15px] placeholder:text-muted focus:border-indigo focus:ring-2 focus:ring-indigo/25 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            className="h-11 w-full rounded-[var(--radius-card)] border border-line bg-surface pr-16 pl-10 text-[15px] shadow-sm placeholder:text-muted focus:border-indigo focus:ring-2 focus:ring-indigo/25 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
           />
           <span className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1">
             {pending ? <LoaderCircle className="size-4 animate-spin text-muted" aria-hidden /> : null}
@@ -126,7 +143,7 @@ export function SearchBar({
                   setText('');
                   input.current?.focus();
                 }}
-                className="inline-flex size-6 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-ink"
+                className="inline-flex size-7 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-ink"
               >
                 <X className="size-4" aria-hidden />
               </button>
@@ -141,49 +158,102 @@ export function SearchBar({
           aria-controls="search-filters"
           onClick={() => setOpen((v) => !v)}
           className={cn(
-            'inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-control)] border px-3 text-sm font-semibold',
+            'inline-flex h-11 items-center gap-2 rounded-[var(--radius-card)] border px-3.5 text-sm font-bold shadow-sm transition-colors active:scale-95',
             open || active ? 'border-indigo bg-indigo-soft text-indigo' : 'border-line bg-surface hover:bg-surface-2',
           )}
         >
           <SlidersHorizontal className="size-4" aria-hidden />
           <span className="hidden sm:inline">Filters</span>
-          {active ? <span className="rounded-full bg-primary px-1.5 text-xs text-primary-ink">{active}</span> : null}
+          {active ? (
+            <span className="inline-flex size-5 items-center justify-center rounded-full bg-indigo text-xs text-bg">{active}</span>
+          ) : null}
         </button>
       </div>
-      {open ? (
-        <div id="search-filters" className="animate-pop grid gap-2 sm:grid-cols-[2fr_1fr_auto]">
-          <select name="subject" value={sub} onChange={(e) => setSub(e.target.value)} aria-label="Subject" className={selectClass}>
-            <option value="">All subjects in my branch</option>
-            {groups.map(([sem, list]) => (
-              <optgroup key={sem ?? 'other'} label={sem ? `Semester ${sem}` : 'General'}>
-                {list.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-          <select name="semester" value={sem} onChange={(e) => setSem(e.target.value)} aria-label="Semester" className={selectClass}>
-            <option value="">Any semester</option>
-            {SEMESTERS.map((s) => (
-              <option key={s} value={s}>
-                Semester {s}
-              </option>
-            ))}
-          </select>
-          {active ? (
-            <button
-              type="button"
-              onClick={() => {
-                setSub('');
-                setSem('');
-              }}
-              className="h-9 rounded-[var(--radius-control)] px-3 text-sm font-semibold text-muted hover:bg-surface-2 hover:text-ink"
-            >
-              Clear
+
+      {active && !open ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {sem ? (
+            <button type="button" onClick={() => pick(sub, '')} className={cn(pill(true), 'py-1 text-xs')}>
+              Semester {sem} <X className="size-3.5" aria-hidden />
+              <span className="sr-only">remove</span>
             </button>
           ) : null}
+          {sub && subjectName ? (
+            <button type="button" onClick={() => pick('', sem)} className={cn(pill(true), 'max-w-full py-1 text-xs')}>
+              <span className="truncate">{subjectName}</span> <X className="size-3.5 shrink-0" aria-hidden />
+              <span className="sr-only">remove</span>
+            </button>
+          ) : null}
+          <button type="button" onClick={() => pick('', '')} className="text-xs font-semibold text-muted hover:text-ink">
+            Clear all
+          </button>
+        </div>
+      ) : null}
+
+      {open ? (
+        <div id="search-filters" className="animate-pop space-y-5 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-sm sm:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-sans text-base font-bold">Filter questions</h2>
+            {active ? (
+              <button type="button" onClick={() => pick('', '')} className="text-sm font-semibold text-indigo hover:underline">
+                Clear all
+              </button>
+            ) : null}
+          </div>
+
+          <fieldset>
+            <legend className="mb-2 text-xs font-bold tracking-wide text-muted uppercase">Semester</legend>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" aria-pressed={!sem} onClick={() => pick(sub, '')} className={pill(!sem)}>
+                Any
+              </button>
+              {SEMESTERS.map((n) => (
+                <button key={n} type="button" aria-pressed={sem === String(n)} onClick={() => pick(sub, sem === String(n) ? '' : String(n))} className={pill(sem === String(n))}>
+                  {n}
+                  {n === currentSemester ? <span aria-label="your semester" className="size-1.5 rounded-full bg-accent" /> : null}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="mb-2 text-xs font-bold tracking-wide text-muted uppercase">Subject</legend>
+            {subjects.length === 0 ? (
+              <p className="text-sm text-muted">No subjects for your branch yet.</p>
+            ) : (
+              <div className="max-h-72 space-y-4 overflow-y-auto pr-1">
+                {groups.map(([groupSemester, list]) => (
+                  <div key={groupSemester ?? 'general'}>
+                    <p className="mb-1.5 text-xs font-semibold text-muted">
+                      {groupSemester ? `Semester ${groupSemester}` : 'General'}
+                      {groupSemester === currentSemester ? <span className="ml-1.5 rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] text-ink uppercase">Yours</span> : null}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {list.map((s) => {
+                        const on = sub === String(s.id);
+                        return (
+                          <button key={s.id} type="button" aria-pressed={on} onClick={() => pick(on ? '' : String(s.id), sem)} className={cn(pill(on), 'max-w-full text-left')}>
+                            {on ? <Check className="size-3.5 shrink-0" aria-hidden /> : null}
+                            <span className="truncate">{s.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </fieldset>
+
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="btn-key inline-flex h-10 items-center rounded-[var(--radius-control)] bg-accent px-5 font-bold text-accent-ink transition-[transform,box-shadow] duration-200"
+            >
+              Show results
+            </button>
+          </div>
         </div>
       ) : null}
     </form>

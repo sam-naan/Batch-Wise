@@ -1,10 +1,13 @@
 import Link from 'next/link';
 import { QuestionCard } from '@/components/qa/question-card';
+import { HomeBanner } from '@/components/home-banner';
 import { SearchBar } from '@/components/search-bar';
 import { ButtonLink } from '@/components/ui/button';
 import { cn } from '@/components/ui/cn';
 import { EmptyState } from '@/components/ui/empty-state';
+import { currentSemester } from '@/lib/format';
 import { getAuthors, getSubjects, getVisibleSubjects, PAGE_SIZE } from '@/lib/queries';
+import { requireViewer } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 
 type Params = { q?: string; subject?: string; status?: string; semester?: string; page?: string };
@@ -34,7 +37,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const status = STATUS_FILTERS.some((s) => s.value === params.status) ? params.status : undefined;
 
   const supabase = await createClient();
-  const [subjects, visibleSubjects, { data: questions, error }] = await Promise.all([
+  const [viewer, subjects, visibleSubjects, { data: questions, error }] = await Promise.all([
+    requireViewer(),
     getSubjects(),
     getVisibleSubjects(),
     supabase.rpc('search_questions', {
@@ -54,12 +58,20 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="space-y-5">
+      {page === 1 && !filtered ? (
+        <HomeBanner
+          name={viewer.display_name}
+          branch={viewer.department?.name}
+          semester={currentSemester(viewer.join_year, { alumni: viewer.role === 'alumni' })}
+        />
+      ) : null}
       <SearchBar
         q={params.q ?? ''}
         subject={params.subject ?? ''}
         semester={params.semester ?? ''}
         status={status ?? ''}
         subjects={visibleSubjects}
+        currentSemester={currentSemester(viewer.join_year, { alumni: viewer.role === 'alumni' })}
       />
 
       <nav aria-label="Filter by status" className="flex gap-2 overflow-x-auto pb-1">

@@ -10,6 +10,13 @@ import { createClient } from '@/lib/supabase/client';
 export type ConnectionState = 'none' | 'pending_out' | 'pending_in' | 'connected';
 type Action = 'request' | 'accept' | 'decline' | 'remove';
 
+const NEXT_STATE: Record<Action, ConnectionState> = {
+  request: 'pending_out',
+  accept: 'connected',
+  decline: 'none',
+  remove: 'none',
+};
+
 const MESSAGES: Record<Action, (name: string) => string> = {
   request: (name) => `Request sent to ${name}.`,
   accept: (name) => `You are now connected with ${name}.`,
@@ -36,12 +43,18 @@ export function ConnectButton({
   const [confirmRemove, setConfirmRemove] = useState(false);
 
   async function act(action: Action) {
+    // Show the result straight away; put things back if the server says no.
+    const before = state;
+    setState(NEXT_STATE[action]);
+    setConfirmRemove(false);
     setBusy(action);
     const { data, error } = await createClient().rpc('manage_connection', { p_profile: profileId, p_action: action });
     setBusy(null);
-    if (error) return toast(error.message, 'error');
+    if (error) {
+      setState(before);
+      return toast(error.message, 'error');
+    }
     setState(data as ConnectionState);
-    setConfirmRemove(false);
     toast(MESSAGES[action](name));
     router.refresh();
   }

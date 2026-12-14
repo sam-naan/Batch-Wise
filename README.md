@@ -48,7 +48,7 @@ All migrations in `supabase/migrations` are applied to the hosted project except
   database round trip for it. It is display data only; the admin and moderation pages always read the role fresh, and
   RLS never depends on it. Saving your profile and signing out clear it.
 - **AI:** "Draft with AI" needs an Edge Function secret: `GEMINI_API_KEY` (free key from aistudio.google.com/apikey;
-  model `gemini-2.5-flash`, override with `GEMINI_MODEL`) or `ANTHROPIC_API_KEY` (used only if no Gemini key is set).
+  model `gemini-2.5-flash`, override with `GEMINI_MODEL`) or `OPENROUTER_API_KEY` (free models via `openrouter/free`, override with `OPENROUTER_MODEL`) or `ANTHROPIC_API_KEY`; the first key found wins in that order.
   With no earlier answers to learn from it writes general guidance with gaps marked for the senior to fill in.
 
 ## Jain College of Engineering setup

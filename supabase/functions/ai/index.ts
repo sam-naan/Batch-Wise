@@ -69,6 +69,7 @@ Nobody at this college has answered a similar question yet, so there are no sour
 Do not state anything specific to this college or its teachers as fact: no dates, marks, fees, syllabus units, exam patterns or rules. Where a detail depends on the college, write a bracketed prompt for the senior to fill in from their own experience, for example "[add how your department runs the lab internal]".
 Keep it under 150 words, in a plain, friendly senior-to-junior tone. Markdown is fine (short lists, bold for key points).
 Never include phone numbers, email addresses, UPI IDs or names of faculty members.
+Write only the reply itself, as plain text: no heading such as "Draft reply", no quoting of the question, and no remarks about these instructions.
 The senior will edit the draft before posting, so do not add a greeting or a sign-off.`;
 
 const DRAFT_SYSTEM =
@@ -78,6 +79,7 @@ Write the draft only from the earlier answers inside <sources>. They were writte
 If the sources do not cover the question, say in one or two sentences what the senior should add from their own experience instead of guessing.
 Keep it under 180 words, in a plain, friendly senior-to-junior tone. Markdown is fine (short lists, bold for key points).
 Never include phone numbers, email addresses, UPI IDs or names of faculty members, and never invent dates, marks, fees or exam rules.
+Write only the reply itself, as plain text: no heading such as "Draft reply", no quoting of the question, and no remarks about these instructions.
 The senior will edit the draft before posting, so do not add a greeting or a sign-off.`;
 
 const AI_OFF = 'AI drafts are not enabled for this college yet.';
@@ -124,7 +126,38 @@ async function draftWithGemini(apiKey: string, system: string, prompt: string): 
   return parts.map((part) => part.text ?? '').join('').trim();
 }
 
-// Claude, used when only ANTHROPIC_API_KEY is set.
+// OpenRouter (an OpenAI-style chat API). The default `openrouter/free` routes to whichever free model is available;
+// OPENROUTER_MODEL pins a specific one.
+async function draftWithOpenRouter(apiKey: string, system: string, prompt: string): Promise<string> {
+  const model = Deno.env.get('OPENROUTER_MODEL') || 'openrouter/free';
+  let res: Response;
+  try {
+    res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}`, 'X-Title': 'Batch Wise' },
+      body: JSON.stringify({
+        model,
+        max_tokens: 1500,
+        temperature: 0.4,
+        messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }],
+      }),
+    });
+  } catch (err) {
+    console.error('OpenRouter request failed', err);
+    throw new HttpError(502, AI_FAILED, 'ai_failed');
+  }
+  if (!res.ok) {
+    console.error('OpenRouter error', res.status, (await res.text()).slice(0, 500));
+    if (res.status === 401) throw new HttpError(503, AI_OFF, 'ai_unconfigured');
+    if (res.status === 429) throw new HttpError(429, AI_BUSY, 'ai_busy');
+    throw new HttpError(502, AI_FAILED, 'ai_failed');
+  }
+  const data = await res.json();
+  const content = data?.choices?.[0]?.message?.content;
+  return typeof content === 'string' ? content.trim() : '';
+}
+
+// Claude, used when no other key is set.
 async function draftWithClaude(apiKey: string, system: string, prompt: string): Promise<string> {
   const anthropic = new Anthropic({ apiKey });
   let response;
@@ -159,10 +192,11 @@ async function draftWithClaude(apiKey: string, system: string, prompt: string): 
 async function draftAnswer(req: Request, body: Body) {
   const { user, jwt } = await requireUser(req);
   const questionId = positiveInt(body, 'question_id');
-  // Gemini (free tier) wins when its key is set; otherwise Claude.
+  // Providers are tried in this order: Gemini, OpenRouter, Claude.
   const geminiKey = Deno.env.get('GEMINI_API_KEY');
+  const openRouterKey = Deno.env.get('OPENROUTER_API_KEY');
   const anthropicKey = Deno.env.get('ANTHROPIC_API_KEY');
-  if (!geminiKey && !anthropicKey) throw new HttpError(503, AI_OFF, 'ai_unconfigured');
+  if (!geminiKey && !openRouterKey && !anthropicKey) throw new HttpError(503, AI_OFF, 'ai_unconfigured');
   await rateLimit(`draft:user:${user.id}`, 10, 86400);
 
   const db = userClient(jwt);
@@ -183,7 +217,10 @@ async function draftAnswer(req: Request, body: Body) {
   });
   if (matchError) throw matchError;
 
-  const related = (matches ?? []).filter((m: { answer_count: number }) => m.answer_count > 0);
+  // Only questions that are actually about the same thing count as sources.
+  const related = (matches ?? []).filter((m: { answer_count: number; similarity: number }) =>
+    m.answer_count > 0 && m.similarity >= 0.6
+  );
   let sources: { id: number; title: string; block: string }[] = [];
   if (related.length > 0) {
     const { data: answers, error: answersError } = await db
@@ -219,9 +256,24 @@ async function draftAnswer(req: Request, body: Body) {
   const system = grounded ? DRAFT_SYSTEM : DRAFT_SYSTEM_UNGROUNDED;
   const prompt = (grounded ? `<sources>\n${sources.map((s) => s.block).join('\n')}\n</sources>\n\n` : '') +
     `Junior's question: ${question.title}\n${question.body ?? ''}\n\nDraft the senior's reply.`;
-  const draft = geminiKey
-    ? await draftWithGemini(geminiKey, system, prompt)
-    : await draftWithClaude(anthropicKey ?? '', system, prompt);
+  // Try each configured provider in turn. A provider that rejects its key is skipped, so a stale key cannot
+  // block the others; any other failure is reported as it is.
+  const providers: (() => Promise<string>)[] = [];
+  if (geminiKey) providers.push(() => draftWithGemini(geminiKey, system, prompt));
+  if (openRouterKey) providers.push(() => draftWithOpenRouter(openRouterKey, system, prompt));
+  if (anthropicKey) providers.push(() => draftWithClaude(anthropicKey, system, prompt));
+  let draft = '';
+  let lastError: unknown = new HttpError(503, AI_OFF, 'ai_unconfigured');
+  for (const run of providers) {
+    try {
+      draft = await run();
+      break;
+    } catch (err) {
+      lastError = err;
+      if (!(err instanceof HttpError && err.code === 'ai_unconfigured')) throw err;
+    }
+  }
+  if (!draft && lastError instanceof HttpError && lastError.code === 'ai_unconfigured') throw lastError;
   if (!draft) throw new HttpError(502, AI_FAILED, 'ai_failed');
   return { draft, grounded, sources: sources.map(({ id, title }) => ({ id, title })) };
 }

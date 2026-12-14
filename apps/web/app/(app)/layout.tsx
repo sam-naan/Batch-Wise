@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { BottomNav, Sidebar } from '@/components/shell/nav';
+import { MenuButton } from '@/components/shell/menu-button';
 import { NotificationBell } from '@/components/shell/notification-bell';
 import { SignOutButton } from '@/components/shell/sign-out-button';
 import { CollegeBrand } from '@/components/college-brand';
@@ -38,11 +39,21 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         collegeName={viewer.college.name}
       />
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-surface px-4 lg:justify-end lg:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line/70 bg-bg/80 px-4 backdrop-blur-lg lg:justify-end lg:px-8">
           <Link href="/" className="min-w-0 lg:hidden" aria-label="Home">
             <CollegeBrand />
           </Link>
-          <NotificationBell userId={viewer.id} initialUnread={count ?? 0} />
+          <div className="flex items-center gap-1">
+            <NotificationBell userId={viewer.id} initialUnread={count ?? 0} />
+            <MenuButton
+              profileHref={profileHref}
+              userId={viewer.id}
+              name={viewer.display_name}
+              avatarPath={viewer.avatar_path}
+              showMod={isMod(viewer.role)}
+              showAdmin={isAdmin(viewer.role)}
+            />
+          </div>
         </header>
         {restricted ? (
           <div role="status" className="border-b border-warn/30 bg-warn-soft px-4 py-2 text-sm text-warn lg:px-8">
