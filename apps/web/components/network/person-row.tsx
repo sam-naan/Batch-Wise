@@ -21,8 +21,8 @@ export function PersonRow({
   children?: React.ReactNode;
 }) {
   return (
-    <li className="flex flex-wrap items-center gap-3 px-4 py-3">
-      <Link href={`/profile/${id}`} className="flex min-w-0 flex-1 items-center gap-3 hover:underline">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-3">
+      <Link href={`/profile/${id}`} className="flex min-w-0 basis-full items-center gap-3 hover:underline sm:flex-1 sm:basis-0">
         <Avatar id={id} name={name} path={avatarPath} size={44} />
         <span className="min-w-0">
           <span className="block truncate font-semibold">{name}</span>

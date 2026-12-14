@@ -123,7 +123,7 @@ export function AskForm({ collegeId, subjects, canBeAnonymous }: { collegeId: nu
       />
 
       <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
-        <Field label="Subject or topic" htmlFor="subject">
+        <Field label="Subject or topic" htmlFor="subject" hint="Helps us notify the right seniors.">
           <Select
             id="subject"
             value={subjectId}
@@ -133,7 +133,7 @@ export function AskForm({ collegeId, subjects, canBeAnonymous }: { collegeId: nu
               if (s?.semester && !semester) setSemester(String(s.semester));
             }}
           >
-            <option value="">Choose one (helps us find the right seniors)</option>
+            <option value="">Choose a subject</option>
             <optgroup label="Courses">
               {courses.map((s) => (
                 <option key={s.id} value={s.id}>

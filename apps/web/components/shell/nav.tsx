@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import {
   Bell,
   Briefcase,
@@ -27,8 +28,16 @@ function isActive(item: Item, path: string) {
   return item.match ? item.match(path) : item.href === '/' ? path === '/' : path.startsWith(item.href);
 }
 
-export function Sidebar({ profileHref, showMod, showAdmin, collegeName }: NavProps & { collegeName: string }) {
+/** The tab you just tapped counts as active at once, before the next page has arrived. */
+function useTappedPath() {
   const path = usePathname();
+  const [tapped, setTapped] = useState<string | null>(null);
+  useEffect(() => setTapped(null), [path]);
+  return { path: tapped ?? path, tap: setTapped };
+}
+
+export function Sidebar({ profileHref, showMod, showAdmin, collegeName }: NavProps & { collegeName: string }) {
+  const { path, tap } = useTappedPath();
   const items: Item[] = [
     { href: '/', label: 'Home', icon: House, match: (p) => p === '/' || p.startsWith('/q/') },
     { href: '/for-you', label: 'For you', icon: Sparkles },
@@ -59,6 +68,8 @@ export function Sidebar({ profileHref, showMod, showAdmin, collegeName }: NavPro
             <Link
               key={item.href}
               href={item.href}
+              prefetch
+              onClick={() => tap(item.href)}
               aria-current={active ? 'page' : undefined}
               className={cn(
                 'group relative flex h-10 items-center gap-3 rounded-[var(--radius-control)] px-3 text-[15px] transition-colors',
@@ -93,7 +104,7 @@ export function Sidebar({ profileHref, showMod, showAdmin, collegeName }: NavPro
 type NavProps = { profileHref: string; showMod: boolean; showAdmin: boolean };
 
 export function BottomNav({ profileHref }: { profileHref: string }) {
-  const path = usePathname();
+  const { path, tap } = useTappedPath();
   const items: Item[] = [
     { href: '/', label: 'Home', icon: House, match: (p) => p === '/' || p.startsWith('/q/') },
     { href: '/for-you', label: 'For you', icon: Sparkles },
@@ -114,6 +125,7 @@ export function BottomNav({ profileHref }: { profileHref: string }) {
               <li key={item.href} className="flex justify-center">
                 <Link
                   href="/ask"
+                  prefetch
                   aria-label="Ask a question"
                   className="btn-key -mt-5 flex size-14 items-center justify-center rounded-2xl bg-accent text-accent-ink transition-[transform,box-shadow] duration-200"
                 >
@@ -126,6 +138,8 @@ export function BottomNav({ profileHref }: { profileHref: string }) {
             <li key={item.href}>
               <Link
                 href={item.href}
+                prefetch
+                onClick={() => tap(item.href)}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'flex h-16 flex-col items-center justify-center gap-1 text-xs transition-colors active:scale-95',

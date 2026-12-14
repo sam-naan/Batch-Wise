@@ -71,6 +71,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         semester={params.semester ?? ''}
         status={status ?? ''}
         subjects={visibleSubjects}
+        currentSemester={currentSemester(viewer.join_year, { alumni: viewer.role === 'alumni' })}
       />
 
       <nav aria-label="Filter by status" className="flex gap-2 overflow-x-auto pb-1">

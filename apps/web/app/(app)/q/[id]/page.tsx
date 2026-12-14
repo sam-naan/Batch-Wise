@@ -81,7 +81,7 @@ export default async function QuestionPage({ params, searchParams }: Props) {
 
       <header>
         <div className="flex flex-wrap items-center gap-2">
-          {subject ? <SubjectChip name={subject.name} href={`/?subject=${subject.id}`} /> : null}
+          {subject ? <SubjectChip id={subject.id} name={subject.name} href={`/?subject=${subject.id}`} /> : null}
           {question.semester ? <span className="font-mono text-xs text-muted">Sem {question.semester}</span> : null}
           <StatusPill status={question.status} answerCount={question.answer_count} />
           {question.is_hidden ? (
@@ -202,16 +202,18 @@ export default async function QuestionPage({ params, searchParams }: Props) {
           <h2 id="related-heading" className="text-lg font-bold">
             Related questions
           </h2>
-          <ul className="space-y-1.5">
-            {relatedList.map((r) => (
-              <li key={r.id}>
-                <Link href={`/q/${r.id}`} className="text-indigo underline-offset-2 hover:underline">
-                  {r.title}
-                </Link>{' '}
-                <span className="text-sm text-muted">· {pluralize(r.answer_count, 'answer')}</span>
-              </li>
-            ))}
-          </ul>
+          <Card className="overflow-hidden">
+            <ul className="divide-y divide-line">
+              {relatedList.map((r) => (
+                <li key={r.id}>
+                  <Link href={`/q/${r.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-surface-2">
+                    <span className="min-w-0 truncate font-semibold text-indigo">{r.title}</span>
+                    <span className="shrink-0 text-sm text-muted">{pluralize(r.answer_count, 'answer')}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
         </section>
       ) : null}
     </article>
