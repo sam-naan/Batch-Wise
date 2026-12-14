@@ -3,10 +3,12 @@
 | File | What it is |
 |---|---|
 | `BatchWise-Intro-Video.mp4` | Silent story video with background music. 1920 × 1080, 30 fps, 2:02. Play it right before the deck. |
-| `BatchWise-Final-Presentation.pptx` | 23-slide final deck with entrance animations and slide transitions. Every app screenshot is real and shown in a phone or browser frame. |
+| `BatchWise-Final-Presentation.pptx` | 27-slide final deck in the team's royal-blue and gold theme, with entrance animations, slide transitions and speaker notes. Every app screenshot is real and shown in a phone or browser frame. |
+| `BatchWise-Final-Phase-Report.docx` / `.pdf` | Final Phase report, A4, VTU style: cover, certificate, declaration, acknowledgement, abstract, contents, 8 chapters, references (37 pages). |
 | `screens/` | Every screenshot used (iPhone-size, 3×), plus full-page versions (`*-full.jpg`). |
 | `video/` | Source of the video: `index.html` (the timeline), `render.js`, `music.py`, `compose.sh`, and the app frames in `flow/`. |
-| `deck/` | Source of the deck: `build.js` (pptxgenjs), `animate.py` (adds the animations), `frame.js` (phone frames). |
+| `deck/` | Source of the deck: `build.js` (pptxgenjs), `animate.py` (adds the animations), `frame.js` (phone and browser frames), `logo.js` (the exact app logo, drawn from `apps/web`), `theme.js` (backgrounds and cover lockup). |
+| `report/` | Source of the report: `build.js` (docx), `figures.js` (diagrams), `toc.py` (fills in the contents page numbers). |
 | `capture/` | Scripts that seeded the demo data and captured the screens. |
 
 ## Where the screens come from
@@ -79,22 +81,44 @@ Names are easy to change: they are plain text in `video/index.html` (and in `dec
 
 ## The deck
 
-23 slides: cover · problem · the gap · introducing BatchWise · how it works · product walkthrough (ask, smart routing,
-answers, career and opportunities, points and leaderboard, community, safety and moderation, onboarding, admin
-console) · under the hood (architecture, technology stack, database design, security model, quality) · impact and
-roadmap · closing.
+27 slides, following the team's title slide (light background, royal blue and gold, Calibri): cover · contents ·
+introduction · problem statement · existing vs proposed system · objectives · proposed system · how it works ·
+system requirements · system design (architecture, technology stack, database design, routing algorithm) ·
+implementation (ask, answers, career guidance, points and leaderboard, community, safety and moderation, onboarding
+and admin) · security model · testing · results · conclusion and future enhancements · thank you.
+
+The logo is the app's own: `deck/logo.js` draws it from `apps/web/components/brand-paths.ts`, the Bricolage font and
+the colour tokens in `globals.css`, and the app icon is `apps/web/public/icons/icon-512.png`.
 
 Animations play on their own when a slide opens: cards, phones and points come in one after another (fade, rise or
-zoom), and slides change with fades, or a push for section breaks. Speaker notes are on the first two slides; add
-your own in PowerPoint. Add the team's names to the cover slide before presenting.
+zoom), and slides change with fades, or a push for section breaks. Every slide has speaker notes.
 
 Rebuild after editing `deck/build.js`:
 
 ```bash
 cd presentation
 npm install pptxgenjs react-icons react react-dom sharp   # once, anywhere on NODE_PATH
+node deck/logo.js && node deck/theme.js                  # only after changing the logo or backgrounds
 PPTX_SKILL=<path to the pptx skill> node deck/build.js && python3 deck/animate.py BatchWise-Final-Presentation.pptx
 ```
 
 `build.js` uses `applyTheme` from the pptx skill to write the BatchWise colours into the theme. Without the skill,
 remove that line and the colours stay as they are in the code.
+
+## The report
+
+`BatchWise-Final-Phase-Report.docx` is A4 with VTU-style front matter. Body text is Times New Roman 12 at 1.5 line
+spacing, with margins of 1.25" left and 1" elsewhere. Headings use the deck's navy, blue and gold. Its test results are real: 22 Vitest
+tests and 41 pgTAP assertions, all passing. Fill in the date and signatures, and the names of the Head of the
+Department and the Principal on the certificate, before printing.
+
+Rebuild after editing `report/build.js` (needs LibreOffice for the page numbers):
+
+```bash
+cd presentation
+node report/figures.js            # only after changing a diagram
+SOFFICE=<path to the docx skill>/scripts/office/soffice.py python3 report/toc.py
+```
+
+`toc.py` renders the document, reads the page of every heading, figure and table, and builds it again with those
+numbers in the contents. It also writes the PDF.
