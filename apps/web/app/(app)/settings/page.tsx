@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { ProfileForm } from '@/components/settings/profile-form';
 import { SubjectsForm } from '@/components/settings/subjects-form';
-import { ThemePicker } from '@/components/settings/theme-picker';
 import { SignOutButton } from '@/components/shell/sign-out-button';
 import { Card, PageHeader } from '@/components/ui/card';
 import { BatchChip } from '@/components/ui/chip';
@@ -88,11 +87,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <h2 className="text-lg font-bold">Subjects</h2>
         <p className="mt-1 mb-4 text-sm text-muted">Showing {viewer.department?.name ? `${viewer.department.name} and college-wide` : 'college-wide'} subjects.</p>
         <SubjectsForm profileId={viewer.id} subjects={subjects} initial={initial} />
-      </Card>
-
-      <Card className="space-y-3 p-5">
-        <h2 className="text-lg font-bold">Appearance</h2>
-        <ThemePicker />
       </Card>
 
       <Card className="space-y-3 p-5">

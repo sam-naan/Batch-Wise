@@ -35,81 +35,11 @@
   --sky-soft: #e4e8fb;
   --deep: #1c2560;
   --brand-gradient: linear-gradient(135deg, #1c2560 0%, #2b3a8c 52%, #5468d4 100%);
+  /* The frame of the app (sidebar, top bar, bottom bar, menu) is dark navy; the content inside it is light. */
+  --chrome: #161c4f;
+  --chrome-ink: #e9ecfb;
+  --chrome-muted: #a7b0e0;
   color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: #12152a;
-    --surface: #1b1f3a;
-    --surface-2: #232848;
-    --ink: #e8eaf6;
-    --muted: #a3a8c8;
-    --line: #2f3456;
-    --indigo: #9fb0ff;
-    --indigo-soft: #262d55;
-    --accent: #f0b13e;
-    --accent-ink: #1c1300;
-    --accent-soft: #3a2c10;
-    --good: #5fd39b;
-    --good-soft: #163a2a;
-    --warn: #f2a070;
-    --warn-soft: #3d2414;
-    --danger: #ff8a80;
-    --danger-soft: #3d1a18;
-    --shadow: 0 8px 28px rgb(0 0 0 / 0.45);
-    --mark-top: #b9c5ff;
-    --mark-left: #6f82e8;
-    --mark-right: #3f4fb0;
-    --tile-hi: rgb(255 255 255 / 0.07);
-    --tile-edge: #0b0e20;
-    --tile-shadow: rgb(0 0 0 / 0.55);
-    --btn-edge: #9a6a14;
-    --glow-a: rgb(111 130 232 / 0.16);
-    --glow-b: rgb(240 177 62 / 0.07);
-    --shadow-accent: 0 10px 26px -10px rgb(240 177 62 / 0.55);
-  --sky: #8ea0f5;
-  --sky-soft: #232b55;
-  --deep: #c9d2ff;
-  --brand-gradient: linear-gradient(135deg, #1a2154 0%, #2b3a8c 55%, #4a5fc8 100%);
-    color-scheme: dark;
-  }
-}
-
-:root[data-theme='dark'] {
-  --bg: #12152a;
-  --surface: #1b1f3a;
-  --surface-2: #232848;
-  --ink: #e8eaf6;
-  --muted: #a3a8c8;
-  --line: #2f3456;
-  --indigo: #9fb0ff;
-  --indigo-soft: #262d55;
-  --accent: #f0b13e;
-  --accent-ink: #1c1300;
-  --accent-soft: #3a2c10;
-  --good: #5fd39b;
-  --good-soft: #163a2a;
-  --warn: #f2a070;
-  --warn-soft: #3d2414;
-  --danger: #ff8a80;
-  --danger-soft: #3d1a18;
-  --shadow: 0 8px 28px rgb(0 0 0 / 0.45);
-  --mark-top: #b9c5ff;
-  --mark-left: #6f82e8;
-  --mark-right: #3f4fb0;
-  --tile-hi: rgb(255 255 255 / 0.07);
-  --tile-edge: #0b0e20;
-  --tile-shadow: rgb(0 0 0 / 0.55);
-  --btn-edge: #9a6a14;
-  --glow-a: rgb(111 130 232 / 0.16);
-  --glow-b: rgb(240 177 62 / 0.07);
-  --shadow-accent: 0 10px 26px -10px rgb(240 177 62 / 0.55);
-  --sky: #8ea0f5;
-  --sky-soft: #232b55;
-  --deep: #c9d2ff;
-  --brand-gradient: linear-gradient(135deg, #1a2154 0%, #2b3a8c 55%, #4a5fc8 100%);
-  color-scheme: dark;
 }
 
 @theme inline {
@@ -119,6 +49,9 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-chrome: var(--chrome);
+  --color-chrome-ink: var(--chrome-ink);
+  --color-chrome-muted: var(--chrome-muted);
   --color-sky: var(--sky);
   --color-sky-soft: var(--sky-soft);
   --color-deep: var(--deep);
@@ -334,6 +267,14 @@ body::after {
       inset 0 1px 0 rgb(255 255 255 / 0.2),
       0 0 0 var(--btn-edge);
   }
+}
+
+/* Marks and accents placed on the dark chrome need the brighter brand colours. */
+.on-chrome {
+  --mark-top: #b9c5ff;
+  --mark-left: #6f82e8;
+  --mark-right: #3f4fb0;
+  --accent: #f0b13e;
 }
 
 /* Brand cover: the logo's blues as a gradient, with the three columns of the mark ghosted in the corner. */

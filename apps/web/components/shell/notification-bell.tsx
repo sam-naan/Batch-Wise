@@ -37,7 +37,7 @@ export function NotificationBell({ userId, initialUnread }: { userId: string; in
     <Link
       href="/notifications"
       aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
-      className="relative inline-flex size-11 items-center justify-center rounded-full text-ink hover:bg-surface-2"
+      className="relative inline-flex size-11 items-center justify-center rounded-full text-white transition-colors hover:bg-white/10"
     >
       <Bell className="size-5" strokeWidth={1.75} aria-hidden />
       {unread > 0 ? (

@@ -35,7 +35,7 @@ function ToastItem({ toast, onDone }: { toast: Toast; onDone: () => void }) {
     <div
       role={toast.tone === 'error' ? 'alert' : 'status'}
       className={`animate-pop pointer-events-auto max-w-md rounded-[var(--radius-control)] px-4 py-2.5 text-sm font-bold shadow-[var(--shadow)] ${
-        toast.tone === 'error' ? 'bg-danger text-white dark:text-bg' : 'bg-ink text-bg'
+        toast.tone === 'error' ? 'bg-danger text-white' : 'bg-ink text-bg'
       }`}
     >
       {toast.message}
