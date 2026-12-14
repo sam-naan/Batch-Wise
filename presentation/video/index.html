@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BatchWise – Story Intro (composition)</title>
+<style>
+@font-face{font-family:Bricolage;src:url(fonts/Bricolage-Variable.woff2) format('woff2');font-weight:200 800}
+@font-face{font-family:Atkinson;src:url(fonts/Atkinson-400.woff2) format('woff2');font-weight:400}
+@font-face{font-family:Atkinson;src:url(fonts/Atkinson-700.woff2) format('woff2');font-weight:700}
+@font-face{font-family:JBMono;src:url(fonts/JetBrainsMono-500.woff2) format('woff2');font-weight:500}
+:root{--navy:#161c4f;--deep:#1c2560;--indigo:#2b3a8c;--sky:#5468d4;--accent:#d9901a;--cap:#f0b13e;--ink:#1c2346;--top:#7b8ce8}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#05071a}
+body.transparent{background:transparent}
+body.transparent .bub{background:rgba(14,18,46,.74)}
+#stage{position:absolute;inset:0;overflow:hidden;font-family:Atkinson,system-ui,sans-serif;color:#fff}
+.abs{position:absolute}
+.layer{position:absolute;inset:0}
+/* Cinematic backgrounds */
+.bg{position:absolute;inset:-60px;opacity:0}
+.bokeh{position:absolute;border-radius:50%;filter:blur(28px)}
+#grain{position:absolute;inset:0;pointer-events:none;opacity:.07;mix-blend-mode:overlay}
+#vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(0,0,0,.55) 100%)}
+.scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,7,26,.35),rgba(5,7,26,.6));opacity:0}
+.bar{position:absolute;left:0;right:0;height:0;background:#000;z-index:50}
+/* Type */
+.display{font-family:Bricolage,sans-serif;font-weight:800;letter-spacing:-.02em}
+.mono{font-family:JBMono,monospace;font-weight:500;letter-spacing:.14em;text-transform:uppercase}
+.slate{left:96px;bottom:92px;font-size:20px;color:rgba(255,255,255,.82);display:flex;align-items:center;gap:18px;opacity:0}
+.slate .ln{width:56px;height:2px;background:var(--cap)}
+.slate b{color:var(--cap);font-weight:500}
+.q{left:50%;top:50%;font-size:68px;line-height:1.12;text-align:center;width:1500px;opacity:0;transform-origin:center;text-shadow:0 6px 40px rgba(0,0,0,.45)}
+.big{left:60px;right:60px;top:50%;text-align:center;font-size:90px;line-height:1.04;text-transform:uppercase;transform:translateY(-50%)}
+.big .w{display:inline-block;opacity:0;margin:0 .14em}
+.big .hl,.hl{color:var(--cap)}
+.caption{left:0;right:0;text-align:center;font-size:34px;color:rgba(255,255,255,.9);opacity:0}
+.caption i{font-style:normal;color:var(--cap)}
+/* Chat */
+.chat{position:absolute;left:50%;transform:translateX(-50%);width:1240px;display:flex;flex-direction:column;gap:26px}
+.msg{display:flex;flex-direction:column;max-width:900px;opacity:0}
+.msg.me{align-self:flex-end;align-items:flex-end}
+.who{display:flex;align-items:center;gap:12px;margin:0 8px 10px;font-size:22px;color:rgba(255,255,255,.8)}
+.who .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:18px;color:#fff}
+.who .role{font-family:JBMono,monospace;font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.55)}
+.bub{font-size:38px;line-height:1.32;padding:26px 34px;border-radius:34px;background:rgba(255,255,255,.12);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.me .bub{background:linear-gradient(135deg,#e29d24,#c97f0e);border-color:rgba(255,255,255,.25);color:#1b1100;border-bottom-right-radius:10px}
+.them .bub{border-bottom-left-radius:10px}
+.dots{display:inline-flex;gap:10px;padding:26px 34px;border-radius:34px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16)}
+.dots i{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.8)}
+.me .dots{background:rgba(226,157,36,.6)}
+.l3{left:96px;top:96px;display:flex;align-items:center;gap:20px;opacity:0}
+.l3 .bar2{width:6px;height:70px;background:var(--cap);border-radius:3px}
+.l3 .nm{font-family:Bricolage;font-weight:800;font-size:40px}
+.l3 .rl{font-family:JBMono;font-size:17px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.7);margin-top:4px}
+/* Phone */
+.phone{position:absolute;width:404px;height:894px;border-radius:66px;background:#0b0d1c;padding:12px;box-shadow:0 0 0 2px #2a2f52,0 0 0 9px #0f1226,0 0 0 11px #3a4070,0 60px 120px rgba(0,0,0,.6);opacity:0}
+.phone .scr{position:relative;width:380px;height:870px;border-radius:52px;overflow:hidden;background:#f5f6fa}
+.phone img{position:absolute;left:0;top:0;width:380px;height:auto;display:block}
+.phone .island{position:absolute;left:50%;top:22px;width:124px;height:36px;margin-left:-62px;border-radius:20px;background:#000;z-index:3}
+.phone .sb{position:absolute;left:0;right:0;top:0;height:52px;z-index:2;background:#161c4f;display:flex;justify-content:space-between;align-items:center;padding:6px 40px 0 46px;font:600 17px Atkinson;color:#fff}
+.phone .scr .app{position:absolute;left:0;top:48px;width:380px;height:822px;overflow:hidden}
+.phone .scr .app img{top:0}
+.plabel{position:absolute;font-family:JBMono;font-size:18px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.75);text-align:center;width:404px}
+/* Cards */
+.card{position:absolute;border-radius:30px;padding:38px 44px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(16px);box-shadow:0 30px 80px rgba(0,0,0,.35);opacity:0}
+.card h3{font-family:Bricolage;font-weight:800;font-size:44px;letter-spacing:-.01em;display:flex;align-items:center;gap:18px}
+.card h3 .ic{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;font-size:30px}
+.card ul{list-style:none;margin-top:22px}
+.card li{font-size:31px;line-height:1.25;padding:9px 0 9px 40px;position:relative;opacity:0;color:rgba(255,255,255,.92)}
+.card li:before{content:'';position:absolute;left:4px;top:23px;width:14px;height:14px;border-radius:4px;background:var(--cap);transform:rotate(45deg)}
+.senior{position:absolute;width:640px;display:flex;align-items:center;gap:22px;padding:22px 28px;border-radius:24px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);opacity:0}
+.senior .av{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font:700 28px Atkinson;flex:none}
+.senior .nm{font:800 32px Bricolage}
+.senior .meta{font:500 17px JBMono;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.7);margin-top:6px}
+.senior .tag{margin-left:auto;font:700 20px Atkinson;color:#1b1100;background:var(--cap);padding:8px 16px;border-radius:999px;white-space:nowrap}
+.quote{position:absolute;width:820px;padding:44px 50px;border-radius:32px;background:#fff;color:var(--ink);box-shadow:0 40px 100px rgba(0,0,0,.45);opacity:0}
+.quote .hd{display:flex;align-items:center;gap:16px;font:700 24px Atkinson;color:var(--ink)}
+.quote .hd .av{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font:700 22px Atkinson}
+.quote .hd small{display:block;font:500 15px JBMono;letter-spacing:.08em;text-transform:uppercase;color:#5d6488;margin-top:3px}
+.quote .badge{margin-left:auto;font:700 18px Atkinson;color:#1d7a4f;background:#dff3e8;padding:8px 14px;border-radius:999px}
+.quote p{font-size:38px;line-height:1.36;margin-top:24px;font-weight:400}
+.quote p b{font-weight:700;color:var(--indigo)}
+.kicker{font:500 22px JBMono;letter-spacing:.16em;text-transform:uppercase;color:var(--cap)}
+/* Logo */
+.lockup{display:flex;align-items:center;gap:26px}
+.lockup .word span:first-child{display:inline-block;padding-left:4px}.lockup .word{font-family:Bricolage;font-weight:800;letter-spacing:-.02em;overflow:hidden;white-space:nowrap}
+.lockup .word span.a{color:var(--cap)}
+.pill{display:inline-block;padding:14px 28px;border-radius:999px;border:1px solid rgba(255,255,255,.25);font:500 20px JBMono;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.85)}
+.col2{position:absolute;width:700px;padding:44px 48px;border-radius:30px;opacity:0}
+.col2 h4{font:800 50px Bricolage;letter-spacing:-.01em}
+.col2 p{font-size:34px;line-height:1.35;margin-top:16px;color:rgba(255,255,255,.9)}
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- Backgrounds: one per mood, crossfaded -->
+  <div id="bg-night" class="bg" style="background:radial-gradient(ellipse at 30% 20%,#1d2560 0%,#0b0e2a 55%,#05071a 100%)"></div>
+  <div id="bg-warm" class="bg" style="background:radial-gradient(ellipse at 70% 30%,#3a2a1a 0%,#16121f 50%,#07070f 100%)"></div>
+  <div id="bg-day" class="bg" style="background:radial-gradient(ellipse at 50% 10%,#2c3f7a 0%,#141b44 55%,#070a20 100%)"></div>
+  <div id="bg-brand" class="bg" style="background:linear-gradient(135deg,#0f1440 0%,#1c2560 45%,#2b3a8c 100%)"></div>
+  <div id="bokeh" class="layer"></div>
+  <div id="footage-scrim" class="scrim"></div>
+
+  <!-- S0 open -->
+  <div id="s0" class="layer">
+    <div id="s0-college" class="abs" style="left:0;right:0;top:420px;text-align:center;opacity:0">
+      <img src="assets/college-logo.png" style="width:120px;height:120px;border-radius:50%;background:#fff;padding:4px">
+      <div class="display" style="font-size:54px;margin-top:22px">Jain College of Engineering</div>
+      <div class="mono" style="font-size:20px;color:rgba(255,255,255,.7);margin-top:12px">Belagavi &nbsp;·&nbsp; Semester 3 &nbsp;·&nbsp; Two weeks before exams</div>
+    </div>
+  </div>
+
+  <!-- S1 questions -->
+  <div id="s1" class="layer"></div>
+
+  <!-- S2 teacher -->
+  <div id="s2" class="layer">
+    <div class="chat" id="s2-chat" style="top:250px">
+      <div class="msg me" id="s2-m1"><div class="who"><span class="role">2nd year · CSE</span> Aarav <span class="av" style="background:#c97f0e">AK</span></div><div class="bub">Sir, I am finding Data Structures difficult. I have some doubts, and my exams are approaching.</div></div>
+      <div class="msg them" id="s2-m2"><div class="who"><span class="av" style="background:#2b3a8c">PR</span> Professor <span class="role">Dept. of CSE</span></div><div class="bub">Don't worry. You can ask our senior, Rohan. He is very good at this subject and can help you understand it.</div></div>
+    </div>
+  </div>
+
+  <div id="s2-cap" class="caption abs" style="top:800px">Aarav breathes out. <i>He decides to find Rohan.</i></div>
+  <!-- S3 corridor -->
+  <div id="s3" class="layer">
+    <div class="chat" id="s3-chat" style="top:300px">
+      <div class="msg me" id="s3-m1"><div class="who"><span class="role">to Rohan, final year</span> Aarav <span class="av" style="background:#c97f0e">AK</span></div><div class="bub" id="s3-typed" style="min-width:200px">&nbsp;</div></div>
+      <div class="msg them" id="s3-m2"><div class="who"><span class="av" style="background:#5468d4">RD</span> Rohan <span class="role">Final year · CSE</span></div><div class="bub" style="font-size:34px;color:rgba(255,255,255,.85)"><span class="mono" style="font-size:18px;color:var(--cap)">Busy</span>&nbsp;&nbsp;Headphones on. Project review in 10 minutes. He doesn't look up.</div></div>
+    </div>
+  </div>
+
+  <!-- S4 friend -->
+  <div id="s4" class="layer">
+    <div class="chat" id="s4-chat" style="top:170px">
+      <div class="msg them" id="s4-m1"><div class="who"><span class="av" style="background:#1d7a4f">AS</span> Ananya <span class="role">Friend · 2nd year</span></div><div class="bub">Why are you worried? Why don't you try <b style="color:var(--cap)">BatchWise</b>?</div></div>
+      <div class="msg me" id="s4-m2"><div class="who">Aarav <span class="av" style="background:#c97f0e">AK</span></div><div class="bub">BatchWise? What is that?</div></div>
+      <div class="msg them" id="s4-m3"><div class="who"><span class="av" style="background:#1d7a4f">AS</span> Ananya</div><div class="bub">It's a platform where you can connect with seniors, ask academic doubts, get exam preparation help, and receive career guidance!</div></div>
+    </div>
+    <div id="s4-brand" class="abs" style="left:0;right:0;top:0;bottom:0;display:grid;place-items:center;opacity:0">
+      <div class="lockup" id="s4-lock"></div>
+    </div>
+  </div>
+
+  <!-- S5 app discovery -->
+  <div id="s5" class="layer">
+    <div class="card" id="s5-acad" style="left:720px;top:150px;width:520px">
+      <h3><span class="ic" style="background:#2b3a8c">📘</span>Academic<br>Guidance</h3>
+      <ul><li>Subject-related doubts</li><li>Difficult concepts</li><li>Exam preparation</li><li>Previous question discussions</li><li>Technical subject guidance</li></ul>
+    </div>
+    <div class="card" id="s5-car" style="left:1290px;top:150px;width:540px">
+      <h3><span class="ic" style="background:#d9901a">🚀</span>Career<br>Guidance</h3>
+      <ul><li>Internships &amp; preparation</li><li>Technical skills</li><li>Placement preparation</li><li>Career path suggestions</li><li>Industry-related guidance</li></ul>
+    </div>
+  </div>
+
+  <!-- S6 asking -->
+  <div id="s6" class="layer">
+    <div id="s6-cap1" class="abs" style="left:720px;top:200px;width:1100px;opacity:0">
+      <div class="kicker">Academic doubt</div>
+      <div class="display" style="font-size:64px;line-height:1.1;margin-top:18px">Aarav asks his question,<br>right from his phone.</div>
+    </div>
+    <div id="s6-cap2" class="abs" style="left:720px;top:150px;width:1100px;opacity:0">
+      <div class="kicker">Matched by subject knowledge</div>
+      <div class="display" style="font-size:56px;line-height:1.1;margin-top:16px">BatchWise notifies seniors who know <span style="color:var(--cap)">Operating Systems</span>.</div>
+    </div>
+    <div class="senior" id="s6-sen1" style="left:720px;top:450px"><span class="av" style="background:#e7eaf8;color:#2b3a8c">PH</span><div><div class="nm">Priya Hegde</div><div class="meta">3rd year · CSE · Can help: OS</div></div><span class="tag">Best match</span></div>
+    <div class="senior" id="s6-sen2" style="left:760px;top:600px"><span class="av" style="background:#e7eaf8;color:#2b3a8c">PR</span><div><div class="nm">Professor, CSE</div><div class="meta">Faculty · Teaches OS</div></div><span class="tag">Notified</span></div>
+    <div class="senior" id="s6-sen3" style="left:800px;top:750px"><span class="av" style="background:#e7eaf8;color:#2b3a8c">SP</span><div><div class="nm">Sneha Patil</div><div class="meta">3rd year · CSE · Knows OS</div></div><span class="tag">Notified</span></div>
+    <div class="quote" id="s6-q1" style="left:1000px;top:260px">
+      <div class="hd"><span class="av" style="background:#e7eaf8;color:#2b3a8c">PH</span><div>Priya Hegde<small>Senior · 3rd year CSE</small></div><span class="badge">✓ Accepted</span></div>
+      <p>“Start with <b>FCFS, SJF, Priority Scheduling, and Round Robin</b>. Understand their working with examples and practice numerical problems.”</p>
+    </div>
+    <div id="s6-cap3" class="abs" style="left:720px;top:200px;width:1100px;opacity:0">
+      <div class="kicker">Career doubt</div>
+      <div class="display" style="font-size:64px;line-height:1.1;margin-top:18px">Then he asks about<br>his career.</div>
+    </div>
+    <div class="quote" id="s6-q2" style="left:1000px;top:260px">
+      <div class="hd"><span class="av" style="background:#e7eaf8;color:#2b3a8c">RD</span><div>Rohan Desai<small>Senior · Final year CSE</small></div><span class="badge">✓ Accepted</span></div>
+      <p>“Start with <b>HTML, CSS, and JavaScript</b>. Then learn <b>React</b>, build projects, and create a <b>GitHub portfolio</b>.”</p>
+    </div>
+    <div id="s6-cap4" class="caption abs" style="top:880px;left:620px;right:auto;width:1300px;font-size:36px"></div>
+  </div>
+
+  <!-- S7 impact -->
+  <div id="s7" class="layer">
+    <div id="s7-l1" class="abs big display" style="font-size:118px"></div>
+    <div id="s7-sub" class="mono abs" style="left:0;right:0;top:760px;text-align:center;font-size:22px;color:rgba(255,255,255,.75)"></div>
+  </div>
+
+  <!-- S8 final -->
+  <div id="s8" class="layer">
+    <div id="s8-a" class="abs" style="left:0;right:0;top:0;bottom:0">
+      <div id="s8-lockwrap" class="abs" style="left:0;right:0;top:250px;display:flex;justify-content:center"><div class="lockup" id="s8-lock"></div></div>
+      <div id="s8-intro" class="abs display" style="left:0;right:0;top:440px;text-align:center;font-size:76px;text-transform:uppercase;color:var(--cap);letter-spacing:.32em;opacity:0">Introducing BatchWise</div>
+      <div id="s8-desc" class="abs" style="left:310px;right:310px;top:580px;text-align:center;font-size:46px;line-height:1.3;opacity:0">A student-to-student guidance platform that bridges the gap between juniors and seniors.</div>
+      <div id="s8-one" class="abs display" style="left:0;right:0;top:460px;text-align:center;font-size:62px;opacity:0">One platform. <span style="color:var(--cap)">Two powerful purposes.</span></div>
+      <div class="col2" id="s8-c1" style="left:220px;top:600px;background:rgba(43,58,140,.55);border:1px solid rgba(123,140,232,.45)"><h4>Academic Guidance</h4><p>Learn better. Clear doubts. Prepare smarter.</p></div>
+      <div class="col2" id="s8-c2" style="left:1000px;top:600px;background:rgba(217,144,26,.22);border:1px solid rgba(240,177,62,.5)"><h4 style="color:var(--cap)">Career Guidance</h4><p>Explore opportunities. Develop skills. Build your future.</p></div>
+    </div>
+    <div id="s8-end" class="abs" style="left:0;right:0;top:0;bottom:0;opacity:0">
+      <div class="abs display" style="left:0;right:0;top:400px;text-align:center;font-size:112px;letter-spacing:-.02em" id="s8-cag"></div>
+      <div class="abs" id="s8-because" style="left:0;right:0;top:600px;text-align:center;font-size:46px;color:rgba(255,255,255,.9);opacity:0">Because every question deserves the right guidance.</div>
+      <div class="abs mono" id="s8-foot" style="left:0;right:0;bottom:90px;text-align:center;font-size:20px;color:rgba(255,255,255,.6);opacity:0">Jain College of Engineering, Belagavi &nbsp;·&nbsp; Batch Wise</div>
+    </div>
+  </div>
+
+  <!-- Phone (shared by S5, S6) -->
+  <div class="phone" id="phone"><div class="scr"><div class="island"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div><div class="app"><img id="pimg" src=""></div></div></div>
+  <div class="plabel" id="plabel" style="opacity:0"></div>
+
+  <!-- Persistent overlays -->
+  <div class="l3 abs" id="l3"><div class="bar2"></div><div><div class="nm" id="l3n"></div><div class="rl" id="l3r"></div></div></div>
+  <div class="slate abs" id="slate"><span class="ln"></span><span id="slatetxt"></span></div>
+  <canvas id="grain" width="480" height="270"></canvas>
+  <div id="vignette"></div>
+  <div class="bar" id="bartop" style="top:0"></div><div class="bar" id="barbot" style="bottom:0"></div>
+  <div class="layer" id="fade" style="background:#000;opacity:1;z-index:60"></div>
+</div>
+
+<script>
+// ---------------------------------------------------------------- timeline
+const SC = [ // [id, start, duration]
+  ['s0', 0, 4], ['s1', 4, 17], ['s2', 21, 13], ['s3', 34, 13], ['s4', 47, 11],
+  ['s5', 58, 12], ['s6', 70, 25], ['s7', 95, 11], ['s8', 106, 16],
+];
+const TOTAL = 122;
+const P = new URLSearchParams(location.search);
+// Scenes that have real footage underneath (rendered with a transparent background), e.g. ?footage=s1,s2,s3
+const FOOTAGE = new Set((P.get('footage') || '').split(',').filter(Boolean));
+if (FOOTAGE.size) { document.body.classList.add('transparent'); document.documentElement.style.background = 'transparent'; }
+
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lin = (t, a, b) => clamp((t - a) / (b - a));
+const eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const eout = x => 1 - Math.pow(1 - x, 3);
+const back = x => { const c = 1.5; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+// opacity that fades in over [a, a+fi] and out over [b-fo, b]
+const fio = (t, a, b, fi = .5, fo = .5) => Math.min(eout(lin(t, a, a + fi)), 1 - eio(lin(t, b - fo, b)));
+const $ = id => document.getElementById(id);
+const set = (el, o) => { if (typeof el === 'string') el = $(el); for (const k in o) { if (k === 'o') el.style.opacity = o.o; else if (k === 'tf') el.style.transform = o.tf; else el.style[k] = o[k]; } };
+
+// ---------------------------------------------------------------- assets: app frame sequences (real screenshots)
+const SEQ = {};
+function seq(name, count) { SEQ[name] = Array.from({ length: count }, (_, i) => `flow/${name}/${String(i + 1).padStart(4, '0')}.jpg`); }
+seq('ask-os', 100); seq('ask-web', 88); seq('aarav-answer-os', 67); seq('aarav-answer-web', 67);
+seq('priya-notif', 1); seq('priya-foryou', 1); seq('rohan-notif', 1); seq('aarav-notif', 1);
+const STILL = { welcome: '../screens/01-welcome-step1.jpg', welcome2: '../screens/01-welcome-step2.jpg', login: '../screens/02-login.jpg', intro: '../screens/03-intro.jpg', home: '../screens/04-home.jpg' };
+const cache = {};
+function preload() {
+  const all = [...Object.values(STILL), ...Object.values(SEQ).flat()];
+  return Promise.all(all.map(src => new Promise(r => { const i = new Image(); i.onload = i.onerror = () => r(); i.src = src; cache[src] = i; })));
+}
+let curSrc = '';
+function screen(src) { if (src !== curSrc) { $('pimg').src = src; curSrc = src; } }
+// Stills are full-viewport captures that include the app header; we crop the top 0px (app header is part of UI).
+// The phone draws its own status bar, so screenshots sit below it.
+
+// ---------------------------------------------------------------- logo
+const MARK = [
+  { l: 'M5.5 35.4 L16.9 42.0 L16.9 26.1 L5.5 19.5Z', r: 'M28.3 35.4 L16.9 42.0 L16.9 26.1 L28.3 19.5Z', t: 'M16.9 12.9 L28.3 19.5 L16.9 26.1 L5.5 19.5Z' },
+  { l: 'M20.6 44.1 L32.0 50.7 L32.0 22.3 L20.6 15.7Z', r: 'M43.4 44.1 L32.0 50.7 L32.0 22.3 L43.4 15.7Z', t: 'M32.0 9.1 L43.4 15.7 L32.0 22.3 L20.6 15.7Z' },
+  { l: 'M35.7 52.8 L47.1 59.4 L47.1 17.8 L35.7 11.2Z', r: 'M58.5 52.8 L47.1 59.4 L47.1 17.8 L58.5 11.2Z', t: 'M47.1 4.6 L58.5 11.2 L47.1 17.8 L35.7 11.2Z' },
+];
+function buildLockup(el, size) {
+  const g = MARK.map((c, i) => `<g class="col" style="transform-origin:32px 60px"><path d="${c.l}" fill="#2b3a8c"/><path d="${c.r}" fill="#1c2560"/>${i < 2 ? `<path d="${c.t}" fill="#7b8ce8"/>` : ''}</g>`).join('');
+  el.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 64 64" style="overflow:visible">${g}<path class="cap" d="${MARK[2].t}" fill="#f0b13e"/></svg><div class="word" style="font-size:${Math.round(size * .72)}px"><span>Batch<span class="a">Wise</span></span></div>`;
+}
+function animLockup(el, t, wordW) { // t seconds since start of build
+  const cols = el.querySelectorAll('.col');
+  cols.forEach((c, i) => { const p = back(lin(t, .1 + i * .18, .6 + i * .18)); c.style.transform = `translateY(${(1 - p) * 26}px) scaleY(${.2 + .8 * p})`; c.style.opacity = lin(t, .1 + i * .18, .3 + i * .18); });
+  const cap = el.querySelector('.cap'); const pc = eout(lin(t, .75, 1.15)); cap.style.transform = `translateY(${(1 - pc) * -22}px)`; cap.style.opacity = pc;
+  const w = el.querySelector('.word'); const pw = eio(lin(t, 1.15, 1.85)); w.style.width = (pw * (w.firstChild.scrollWidth + 12)) + 'px'; w.style.opacity = pw;
+}
+buildLockup($('s4-lock'), 190); buildLockup($('s8-lock'), 150);
+
+// ---------------------------------------------------------------- bokeh + grain
+const BOK = [];
+(function () {
+  const colors = ['rgba(240,177,62,.55)', 'rgba(123,140,232,.5)', 'rgba(255,230,190,.45)', 'rgba(84,104,212,.5)', 'rgba(255,255,255,.3)'];
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 26; i++) {
+    const d = document.createElement('div'); d.className = 'bokeh';
+    const r = 40 + rnd() * 150; d.style.width = d.style.height = r + 'px'; d.style.background = colors[i % colors.length];
+    $('bokeh').appendChild(d); BOK.push({ d, x: rnd() * 1920, y: rnd() * 1080, vx: (rnd() - .5) * 14, vy: (rnd() - .5) * 8, ph: rnd() * 6.28 });
+  }
+})();
+const gctx = $('grain').getContext('2d'); const gimg = gctx.createImageData(480, 270);
+function grain(frame) {
+  let s = (frame * 9301 + 49297) % 233280 || 1;
+  for (let i = 0; i < gimg.data.length; i += 4) { s = (s * 16807) % 2147483647; const v = s & 255; gimg.data[i] = gimg.data[i + 1] = gimg.data[i + 2] = v; gimg.data[i + 3] = 255; }
+  gctx.putImageData(gimg, 0, 0);
+}
+
+// ---------------------------------------------------------------- S1 questions
+const QS = ['How do I understand this difficult subject?', 'How should I prepare for my upcoming exams?', 'Where can I find someone who can explain my doubts?', 'Which career path should I choose?', 'How do I get an internship?'];
+const QPOS = [[-560, -330], [520, -360], [-600, 330], [560, 320], [0, -420]];
+const qEls = QS.map(q => { const d = document.createElement('div'); d.className = 'q abs display'; d.textContent = q; $('s1').appendChild(d); return d; });
+const big1 = document.createElement('div'); big1.className = 'big abs display'; $('s1').appendChild(big1);
+big1.innerHTML = 'Every student has <span class="w hl">questions.</span>'.replace(/(^|>)([^<]+)(?=<|$)/g, (m, a, txt) => a + txt.split(' ').filter(Boolean).map(w => `<span class="w">${w}</span>`).join(' ')) + '<br>' + ['But', 'who', 'has', 'the'].map(w => `<span class="w">${w}</span>`).join(' ') + ' <span class="w hl">answers?</span>';
+
+// ---------------------------------------------------------------- helpers
+function words(el, t, a, step) { el.querySelectorAll('.w').forEach((w, i) => { const p = eout(lin(t, a + i * step, a + i * step + .45)); w.style.opacity = p; w.style.transform = `translateY(${(1 - p) * 40}px)`; }); }
+function msg(el, t, a, b) { const o = fio(t, a, b, .45, .5); const p = eout(lin(t, a, a + .55)); set(el, { o, tf: `translateY(${(1 - p) * 40}px) scale(${.96 + .04 * p})` }); }
+function slate(t, a, b, txt) { if (t >= a && t <= b) { $('slatetxt').innerHTML = txt; set('slate', { o: fio(t, a, b, .8, .6) }); return true; } return false; }
+function l3(t, a, b, n, r) { if (t >= a && t <= b) { $('l3n').textContent = n; $('l3r').textContent = r; const p = eout(lin(t, a, a + .6)); set('l3', { o: fio(t, a, b, .6, .5), tf: `translateX(${(1 - p) * -40}px)` }); return true; } return false; }
+function typed(full, t, a, cps) { const n = Math.floor(clamp((t - a) * cps, 0, full.length)); return full.slice(0, n); }
+function seqFrame(name, t, a, b) { const arr = SEQ[name]; const i = Math.floor(clamp((t - a) / (b - a)) * (arr.length - 1)); return arr[i]; }
+
+// ---------------------------------------------------------------- render
+let FRAME = 0;
+function renderAt(T) {
+  FRAME++;
+  grain(Math.floor(T * 24));
+  const local = id => { const s = SC.find(x => x[0] === id); return [T - s[1], s[2]]; };
+  const vis = (id) => { const [t, d] = local(id); return t >= -0.01 && t <= d + 0.01; };
+  SC.forEach(([id]) => $(id).style.display = vis(id) ? 'block' : 'none');
+
+  // global fades
+  if (!vis('s2')) set('s2-cap', { o: 0 });
+  set('fade', { o: Math.max(1 - lin(T, 0, 1.6), lin(T, TOTAL - 1.6, TOTAL)) });
+  const lb = 90 * (1 - eio(lin(T, 0, 2))) + 0; // letterbox opens at start
+  $('bartop').style.height = $('barbot').style.height = (Math.max(lb, 0)) + 'px';
+
+  // backgrounds by mood
+  const moods = { night: [[0, 21], [95, 106]], warm: [[21, 47]], day: [[47, 70]], brand: [[70, 95], [106, TOTAL]] };
+  const sceneOfT = SC.find(([id, s, d]) => T >= s && T < s + d) || SC[SC.length - 1];
+  const footageNow = FOOTAGE.has(sceneOfT[0]);
+  for (const k in moods) {
+    let o = 0; for (const [a, b] of moods[k]) o = Math.max(o, fio(T, a - .6, b + .6, 1.2, 1.2));
+    set('bg-' + k, { o: footageNow ? 0 : o, tf: `scale(${1.04 + .03 * Math.sin(T * .05)}) translate(${Math.sin(T * .07) * 20}px,${Math.cos(T * .05) * 14}px)` });
+  }
+  set('footage-scrim', { o: footageNow ? 1 : 0 });
+  $('bokeh').style.opacity = footageNow ? 0 : (sceneOfT[0] === 's8' || sceneOfT[0] === 's6' || sceneOfT[0] === 's5') ? .35 : .75;
+  BOK.forEach(b => { const x = ((b.x + b.vx * T) % 2100 + 2100) % 2100 - 90, y = b.y + b.vy * T + Math.sin(T * .3 + b.ph) * 30; b.d.style.transform = `translate(${x}px,${y}px)`; b.d.style.opacity = .5 + .5 * Math.sin(T * .4 + b.ph); });
+
+  // slates & lower thirds
+  let sl = false;
+  sl = slate(T, 4.4, 9.5, '<b>Scene 01</b>&nbsp;&nbsp;Central Library · 7:42 PM') || sl;
+  sl = slate(T, 21.4, 27, '<b>Scene 02</b>&nbsp;&nbsp;After class · Room 204, CSE Block') || sl;
+  sl = slate(T, 34.4, 40, '<b>Scene 03</b>&nbsp;&nbsp;Corridor · Next morning') || sl;
+  sl = slate(T, 47.4, 52, '<b>Scene 04</b>&nbsp;&nbsp;College canteen · Lunch break') || sl;
+  sl = slate(T, 58.4, 63, '<b>Scene 05</b>&nbsp;&nbsp;Same evening · Hostel room') || sl;
+  if (!sl) set('slate', { o: 0 });
+  let ll = false;
+  ll = l3(T, 5.0, 9.2, 'Aarav', '2nd year · Computer Science') || ll;
+  ll = l3(T, 21.8, 25.6, 'The Professor', 'Department of CSE') || ll;
+  ll = l3(T, 34.8, 38.6, 'Rohan', 'Final year senior · CSE') || ll;
+  ll = l3(T, 47.8, 51.6, 'Ananya', 'Aarav’s friend · 2nd year') || ll;
+  if (!ll) set('l3', { o: 0 });
+
+  // S0
+  { const [t] = local('s0'); set('s0-college', { o: fio(t, .6, 4, 1, .8), tf: `translateY(${(1 - eout(lin(t, .6, 2))) * 20}px)` }); }
+
+  // S1 questions: each pops center, then drifts to the edges
+  { const [t] = local('s1');
+    qEls.forEach((el, i) => {
+      const a = .8 + i * 2.35, hold = a + 1.85, settle = hold + .7;
+      const pin = back(lin(t, a, a + .5)), pm = eio(lin(t, hold, settle));
+      const [dx, dy] = QPOS[i];
+      const x = dx * pm, y = dy * pm, s = (.82 + .18 * pin) * (1 - .55 * pm);
+      const o = Math.min(lin(t, a, a + .3), 1 - .62 * pm) * (1 - lin(t, 12.6, 13.2) * .75);
+      set(el, { o, tf: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${s})`, filter: `blur(${pm * 2.2}px)` });
+    });
+    words(big1, t, 12.9, .22);
+    set(big1, { o: 1 - lin(t, 16.4, 17) });
+  }
+
+  // S2 teacher conversation
+  { const [t] = local('s2');
+    msg($('s2-m1'), t, .6, 12.6); msg($('s2-m2'), t, 4.6, 12.6); set('s2-cap', { o: fio(t, 9.2, 12.6, .6, .5) });
+    // the relief beat
+  }
+  // S3 corridor: hesitant typing
+  { const [t] = local('s3');
+    const full = 'Hey… Hi… Actually, I wanted to ask you something about internships and career opportunities…';
+    // pauses after "Hey…" and "Hi…"
+    let n; if (t < 1.4) n = typed(full, t, .7, 6).length; else if (t < 2.4) n = Math.min(4, full.length); else if (t < 3.0) n = 4 + typed(full.slice(4), t, 2.4, 6).length; else if (t < 3.9) n = 9; else n = 9 + typed(full.slice(9), t, 3.9, 26).length;
+    n = Math.min(n, full.length);
+    $('s3-typed').textContent = full.slice(0, Math.max(n, 0)) || ' ';
+    msg($('s3-m1'), t, .5, 7.3); msg($('s3-m2'), t, 5.4, 7.3);
+  }
+  // S3 big statement (inside s3 layer, created lazily)
+  { const [t] = local('s3');
+    let el = $('s3-big'); if (!el) { el = document.createElement('div'); el.id = 's3-big'; el.className = 'big abs display'; el.style.fontSize = '88px';
+      el.innerHTML = ['Even', 'when', 'guidance', 'is', 'available,'].map(w => `<span class="w">${w}</span>`).join(' ') + '<br>' + ['asking', 'for', 'help'].map(w => `<span class="w hl">${w}</span>`).join(' ') + ' ' + ['isn’t', 'always', 'easy.'].map(w => `<span class="w">${w}</span>`).join(' ');
+      $('s3').appendChild(el); }
+    words(el, t, 7.7, .17); set(el, { o: 1 - lin(t, 12.4, 13) });
+  }
+  // S4 friend
+  { const [t] = local('s4');
+    msg($('s4-m1'), t, .5, 7.4); msg($('s4-m2'), t, 2.4, 7.4); msg($('s4-m3'), t, 3.6, 7.4);
+    const bo = fio(t, 7.4, 11, .4, .6); set('s4-brand', { o: bo });
+    animLockup($('s4-lock'), t - 7.5, 560);
+    set('s4-lock', { tf: `scale(${1 + .04 * lin(t, 7.5, 11)})` });
+  }
+
+  // Phone (S5 + S6)
+  { const ph = $('phone'), lab = $('plabel');
+    let show = 0, x = 200, y = 94, label = '';
+    if (vis('s5')) { const [t] = local('s5');
+      const p = eout(lin(t, .2, 1.2)); show = p; y = 94 + (1 - p) * 300; x = 200;
+      if (t < 2.0) screen(STILL.welcome); else if (t < 3.2) screen(STILL.welcome2); else if (t < 4.6) screen(STILL.login); else if (t < 5.4) screen(STILL.intro); else screen(STILL.home);
+      label = t < 4.6 ? 'Opening BatchWise' : 'Real app · Home feed';
+    }
+    if (vis('s6')) { const [t, d] = local('s6'); show = 1 - lin(t, d - .5, d); x = 200; y = 94;
+      if (t < 5.2) { screen(seqFrame('ask-os', t, .2, 5.0)); label = 'Aarav · Ask a question'; }
+      else if (t < 6.6) { screen(SEQ['ask-os'][99]); label = 'Posted · seniors notified'; }
+      else if (t < 10.4) { screen(SEQ['priya-notif'][0]); label = 'Priya’s phone · senior'; }
+      else if (t < 14.6) { screen(seqFrame('aarav-answer-os', t, 10.4, 13.4)); label = 'Aarav · answers arrive'; }
+      else if (t < 17.6) { screen(seqFrame('ask-web', t, 14.6, 17.2)); label = 'Aarav · career question'; }
+      else { screen(seqFrame('aarav-answer-web', t, 17.8, 20.8)); label = 'Senior’s answer, accepted'; }
+    }
+    set(ph, { o: show, left: x + 'px', top: y + 'px' });
+    set(lab, { o: show * .9, left: x + 'px', top: (y + 914) + 'px' }); lab.textContent = label;
+    if (!show) curSrc = curSrc; // keep
+  }
+  // S5 cards
+  { const [t] = local('s5');
+    [['s5-acad', 5.6], ['s5-car', 7.6]].forEach(([id, a]) => {
+      const p = eout(lin(t, a, a + .6)); set(id, { o: fio(t, a, 12, .6, .5), tf: `translateY(${(1 - p) * 50}px)` });
+      $(id).querySelectorAll('li').forEach((li, i) => { const q = eout(lin(t, a + .4 + i * .22, a + .8 + i * .22)); li.style.opacity = q; li.style.transform = `translateX(${(1 - q) * 24}px)`; });
+    });
+  }
+  // S6 captions / seniors / quotes
+  { const [t] = local('s6');
+    set('s6-cap1', { o: fio(t, .4, 6.4, .5, .4) });
+    set('s6-cap2', { o: fio(t, 6.6, 10.4, .5, .4) });
+    [['s6-sen1', 7.2], ['s6-sen2', 7.8], ['s6-sen3', 8.4]].forEach(([id, a]) => { const p = eout(lin(t, a, a + .5)); set(id, { o: fio(t, a, 10.4, .5, .4), tf: `translateX(${(1 - p) * 60}px)` }); });
+    const q1 = eout(lin(t, 10.8, 11.4)); set('s6-q1', { o: fio(t, 10.8, 14.6, .5, .4), tf: `translateY(${(1 - q1) * 40}px)` });
+    set('s6-cap3', { o: fio(t, 14.8, 17.6, .4, .4) });
+    const q2 = eout(lin(t, 18.0, 18.6)); set('s6-q2', { o: fio(t, 18.0, 23.6, .5, .5), tf: `translateY(${(1 - q2) * 40}px)` });
+    const c4 = $('s6-cap4'); c4.innerHTML = t > 20.8 ? 'Useful answers. Real seniors. <i>Aarav feels confident.</i>' : ''; set(c4, { o: fio(t, 20.8, 24.4, .5, .5), left: '1000px', width: '820px', textAlign: 'left', top: '820px' });
+  }
+  // S7 impact
+  { const [t] = local('s7');
+    const L = [['From doubts', 'to clarity.', 'Understanding difficult concepts · Preparing confidently for exams'], ['From confusion', 'to confidence.', 'Discussing technical topics with seniors · Learning new skills'], ['From questions', 'to opportunities.', 'Building projects · Ready for internships and placements']];
+    const i = Math.max(0, Math.min(2, Math.floor(t / 3.6))), a = i * 3.6;
+    const el = $('s7-l1'); const key = 'k' + i; if (el.dataset.k !== key) { el.dataset.k = key; el.innerHTML = L[i][0].split(' ').map(w => `<span class="w">${w}</span>`).join(' ') + '<br>' + L[i][1].split(' ').map(w => `<span class="w hl">${w}</span>`).join(' '); }
+    words(el, t, a + .15, .16); set(el, { o: 1 - lin(t, a + 3.2, a + 3.6) * (i < 2 ? 1 : 0) - (i === 2 ? lin(t, 10.4, 11) : 0) });
+    $('s7-sub').textContent = L[i][2]; set('s7-sub', { o: fio(t, a + .8, a + 3.5, .5, .4) });
+  }
+  // S8 final
+  { const [t] = local('s8');
+    animLockup($('s8-lock'), t - .2, 440);
+    const lift = eio(lin(t, 5.6, 6.4));
+    set('s8-lockwrap', { tf: `translateY(${-lift * 70}px) scale(${1 - .25 * lift})`, opacity: 1 - lin(t, 10.6, 11.1) });
+    set('s8-intro', { o: fio(t, 2.0, 6.0, .6, .4), letterSpacing: (.12 - .1 * eout(lin(t, 2, 3.4))) + 'em' });
+    set('s8-desc', { o: fio(t, 2.8, 6.0, .7, .4), tf: `translateY(${(1 - eout(lin(t, 2.8, 3.6))) * 24}px)` });
+    set('s8-one', { o: fio(t, 6.4, 11.0, .5, .4), top: '340px' });
+    [['s8-c1', 7.3], ['s8-c2', 7.9]].forEach(([id, a]) => { const p = eout(lin(t, a, a + .6)); set(id, { o: fio(t, a, 11.0, .6, .4), tf: `translateY(${(1 - p) * 50}px)`, top: '470px' }); });
+    set('s8-end', { o: lin(t, 11.1, 11.5) });
+    const cag = $('s8-cag'); if (!cag.dataset.b) { cag.dataset.b = 1; cag.innerHTML = '<span class="w">BatchWise</span> <span class="w" style="color:rgba(255,255,255,.5)">–</span> ' + ['Connect.', 'Ask.', 'Learn.', 'Grow.'].map(w => `<span class="w hl">${w}</span>`).join(' '); cag.style.fontSize = '96px'; cag.style.top = '380px'; cag.querySelector('.w').style.color = '#fff'; }
+    words(cag, t, 11.3, .28);
+    set('s8-because', { o: lin(t, 13.0, 13.8), tf: `translateY(${(1 - eout(lin(t, 13, 13.8))) * 20}px)` });
+    set('s8-foot', { o: lin(t, 13.6, 14.4) * .9 });
+  }
+}
+window.renderAt = renderAt; window.TOTAL = TOTAL; window.ready = document.fonts.ready.then(preload);
+if (!P.has('render')) { // live preview in a browser
+  window.ready.then(() => { const t0 = performance.now() - (parseFloat(P.get('t') || 0) * 1000); const loop = () => { const T = (performance.now() - t0) / 1000; renderAt(T % TOTAL); requestAnimationFrame(loop); }; loop(); });
+}
+</script>
+</body>
+</html>

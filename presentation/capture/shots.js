@@ -1,0 +1,30 @@
+const { chromium } = require('playwright');
+const OUT='/home/user/Batch-Wise/presentation/screens/';
+const users=require('./users.json'); const id=e=>users.find(u=>u.email.startsWith(e)).id;
+(async()=>{
+  const b=await chromium.launch();
+  const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'});
+  const p=await ctx.newPage();
+  const shot=async(name,full=false)=>{await p.waitForTimeout(1800); await p.screenshot({path:OUT+name+'.png',fullPage:full}); console.log('shot',name);};
+  await p.goto('http://localhost:3000/welcome'); await p.waitForTimeout(6000); await shot('01-welcome');
+  await p.goto('http://localhost:3000/login'); await p.waitForTimeout(1500); await shot('02-login');
+  await p.fill('input[type=email]','aarav@demo.jce'); await p.fill('input[type=password]','DemoPass#2026');
+  
+  await p.click('button[type=submit]'); await p.waitForURL(u=>!u.pathname.startsWith('/login'),{timeout:20000});
+  await p.waitForTimeout(800); await shot('03-intro');
+  await p.waitForTimeout(5000); await shot('04-home');
+  await shot('04-home-full',true);
+  const go=async(path,name,full)=>{await p.goto('http://localhost:3000'+path); await p.evaluate(()=>document.documentElement.removeAttribute('data-intro')); await p.waitForTimeout(1500); await shot(name); if(full) await shot(name+'-full',true);};
+  await go('/ask','05-ask');
+  await go('/q/7','06-question-os',true);
+  await go('/q/6','07-question-web',true);
+  await go('/for-you','08-for-you',true);
+  await go('/opportunities','09-opportunities',true);
+  await go('/leaderboard','10-leaderboard',true);
+  await go('/network','11-network',true);
+  await go('/notifications','12-notifications',true);
+  await go('/profile/'+id('rohan'),'13-profile-senior',true);
+  await go('/settings','14-settings',true);
+  await go('/?q=scheduling','15-search');
+  await b.close();
+})();
