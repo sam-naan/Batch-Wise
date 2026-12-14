@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { BottomNav, Sidebar } from '@/components/shell/nav';
+import { AppIntro } from '@/components/app-intro';
 import { MenuButton } from '@/components/shell/menu-button';
 import { NotificationBell } from '@/components/shell/notification-bell';
 import { SignOutButton } from '@/components/shell/sign-out-button';
@@ -32,6 +33,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="flex min-h-dvh">
+      <AppIntro />
       <Sidebar
         profileHref={profileHref}
         showMod={isMod(viewer.role)}

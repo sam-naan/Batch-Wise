@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field, FormError, Input } from '@/components/ui/field';
@@ -9,7 +8,6 @@ import { createClient } from '@/lib/supabase/client';
 import { safeNext } from './use-auth-call';
 
 export function LoginForm({ next }: { next?: string }) {
-  const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [pending, setPending] = useState(false);
@@ -31,13 +29,14 @@ export function LoginForm({ next }: { next?: string }) {
         );
         return;
       }
-      router.replace(safeNext(next));
-      router.refresh();
+      // One full navigation, not replace + refresh (which rendered the home page twice). The button stays busy
+      // until the new page takes over.
+      window.location.replace(safeNext(next));
+      return;
     } catch {
       setError('Network error. Check your connection and try again.');
-    } finally {
-      setPending(false);
     }
+    setPending(false);
   }
 
   return (
@@ -83,7 +82,7 @@ export function LoginForm({ next }: { next?: string }) {
         />
       </Field>
       <Button type="submit" className="w-full" loading={pending} disabled={!email || !password}>
-        Sign in
+        {pending ? 'Signing you in…' : 'Sign in'}
       </Button>
     </form>
   );

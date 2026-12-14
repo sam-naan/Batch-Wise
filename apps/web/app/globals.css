@@ -441,7 +441,7 @@ body::after {
 .landing {
   background: linear-gradient(160deg, #0f1540 0%, #1c2560 42%, #2b3a8c 100%);
   /* How long the title takes to settle into the header before the rest of the page appears. */
-  --wait: 1.9s;
+  --wait: 2.3s;
   /* The mark and title sit on a dark ground here, so use the dark-theme brand colours. */
   --mark-top: #b9c5ff;
   --mark-left: #6f82e8;
@@ -449,25 +449,84 @@ body::after {
   --accent: #f0b13e;
 }
 
-/* The app title: pops in at the centre of the screen, holds, then glides up and shrinks into the header. */
+/*
+ * The logo lockup: the mark builds in the middle of the screen (columns rise one after another, the cap lands), the
+ * name unfolds beside it, then the pair glides up and shrinks into the header.
+ */
 .land-title {
-  animation: land-title 2.5s ease-in-out both;
+  animation: land-title 2.9s ease-in-out both;
 }
 @keyframes land-title {
-  0% {
-    opacity: 0;
-    transform: translateY(calc(50dvh - 1.75rem)) scale(1.5);
-  }
-  20%,
-  44% {
-    opacity: 1;
-    transform: translateY(calc(50dvh - 1.75rem)) scale(2.1);
+  0%,
+  66% {
+    transform: translateY(calc(50dvh - 1.75rem)) scale(2.3);
   }
   100% {
-    opacity: 1;
     transform: none;
   }
 }
+@keyframes land-col {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+.land-col {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: land-col 0.55s var(--ease-spring) var(--d, 0s) backwards;
+}
+@keyframes land-cap {
+  from {
+    transform: translateY(-16px);
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.land-cap {
+  animation: land-cap 0.45s var(--ease-spring) 0.85s backwards;
+}
+@keyframes land-word {
+  from {
+    max-width: 0;
+    opacity: 0;
+  }
+  to {
+    max-width: 7em;
+    opacity: 1;
+  }
+}
+.land-word {
+  max-width: 7em;
+  animation: land-word 0.6s var(--ease-out) 1.3s backwards;
+}
+
+/* Start-of-app intro: the same lockup, centred on the brand gradient, fading away by itself. */
+.app-intro {
+  display: none;
+}
+html[data-intro] .app-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(160deg, #0f1540 0%, #1c2560 45%, #2b3a8c 100%);
+  animation: intro-out 0.45s ease 2.3s forwards;
+  cursor: pointer;
+}
+@keyframes intro-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
 @keyframes land-rise {
   from {
     opacity: 0;
@@ -509,6 +568,42 @@ body::after {
 }
 .cta-arrow {
   animation: cta-nudge 1.8s ease-in-out 3.8s infinite;
+}
+
+/* A faint dotted grid that fades toward the edges. */
+.landing-dots {
+  background-image: radial-gradient(rgb(255 255 255 / 0.13) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 75% 60% at 50% 45%, #000 20%, transparent 78%);
+}
+/* The feature card: glassy, with a gradient edge and a soft light behind the scene. */
+.land-card {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(rgb(36 46 120 / 0.55), rgb(24 31 92 / 0.55)) padding-box,
+    linear-gradient(140deg, rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.06) 42%, rgb(240 177 62 / 0.45)) border-box;
+  backdrop-filter: blur(10px);
+}
+.scene-glow {
+  background: radial-gradient(58% 52% at 50% 46%, rgb(123 140 232 / 0.38), transparent 72%);
+}
+/* A marigold line draws itself under the last word of the headline. */
+.land-underline::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.08em;
+  height: 0.11em;
+  border-radius: 999px;
+  background: #f0b13e;
+  transform-origin: 0 50%;
+  animation: underline-draw 0.7s var(--ease-out) calc(var(--wait, 0s) + 0.6s) backwards;
+}
+@keyframes underline-draw {
+  from {
+    transform: scaleX(0);
+  }
 }
 
 /* The feature card plays its three scenes in turn: 4 seconds each, 12 in all. */
@@ -713,6 +808,9 @@ body::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html[data-intro] .app-intro {
+    display: none;
+  }
   html {
     scroll-behavior: auto;
   }
