@@ -1,5 +1,16 @@
 // Pure formatting helpers shared by server and client components.
 
+const IST_OFFSET_MS = 5.5 * 3_600_000;
+
+/**
+ * Calendar fields of an instant in India (IST, no DST). Server (UTC) and browser (IST) must read the same day
+ * and month, or hydration fails near a month boundary.
+ */
+function istFields(d: Date) {
+  const shifted = new Date(d.getTime() + IST_OFFSET_MS);
+  return { year: shifted.getUTCFullYear(), month: shifted.getUTCMonth(), day: shifted.getUTCDate() };
+}
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export function ordinal(n: number): string {
@@ -10,7 +21,8 @@ export function ordinal(n: number): string {
 
 /** Indian academic years start in July: Oct 2026 is in the 2026-27 year. */
 export function academicYearStart(now: Date = new Date()): number {
-  return now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
+  const { year, month } = istFields(now);
+  return month >= 6 ? year : year - 1;
 }
 
 export function yearOfStudy(joinYear: number, now: Date = new Date()): number {
@@ -26,7 +38,7 @@ export function currentSemester(joinYear: number, opts: { alumni?: boolean; now?
   const now = opts.now ?? new Date();
   const year = yearOfStudy(joinYear, now);
   if (opts.alumni || year < 1 || year > (opts.programYears ?? 4)) return null;
-  return 2 * (year - 1) + (now.getMonth() >= 6 ? 1 : 2);
+  return 2 * (year - 1) + (istFields(now).month >= 6 ? 1 : 2);
 }
 
 /** "Batch '23 · 3rd yr", or "Alumni '21" once someone has graduated. */
@@ -37,8 +49,6 @@ export function batchLabel(joinYear: number, opts: { alumni?: boolean; now?: Dat
   if (year < 1) return `Batch '${short}`;
   return `Batch '${short} · ${ordinal(year)} yr`;
 }
-
-const IST_OFFSET_MS = 5.5 * 3_600_000;
 
 /** Midnight in India (IST, no DST) for the given instant, so server (UTC) and browser agree on "today". */
 export function startOfDayIST(now: Date = new Date()): Date {
@@ -59,13 +69,13 @@ export function timeAgo(iso: string, now: Date = new Date()): string {
 }
 
 export function formatDate(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  const { year, month, day } = istFields(new Date(iso));
+  return `${day} ${MONTHS[month]} ${year}`;
 }
 
 export function monthYear(iso: string): string {
-  const d = new Date(iso);
-  return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  const { year, month } = istFields(new Date(iso));
+  return `${MONTHS[month]} ${year}`;
 }
 
 /** "2026-ODD" -> "Jul–Dec 2026" */

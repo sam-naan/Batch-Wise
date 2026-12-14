@@ -5,7 +5,7 @@ import { env } from '@/lib/env';
 import type { Viewer } from '@/lib/viewer';
 import { parseViewer, serializeViewer, UID_HEADER, VIEWER_COOKIE, VIEWER_TTL_SECONDS } from '@/lib/viewer-cache';
 
-const PUBLIC_PATHS = ['/login', '/activate', '/reset', '/privacy'];
+const PUBLIC_PATHS = ['/login', '/activate', '/reset', '/privacy', '/welcome'];
 
 /** A pass-through response whose request carries the verified user id (and never a client-supplied one). */
 function passThrough(request: NextRequest, uid: string | null) {
@@ -42,13 +42,21 @@ export async function updateSession(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const isPublic = PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
 
+  // Signed-out visitors who open the app land on the welcome page; the address stays "/".
+  if (!signedIn && path === '/') {
+    const url = request.nextUrl.clone();
+    url.pathname = '/welcome';
+    const rewrite = NextResponse.rewrite(url);
+    response.cookies.getAll().forEach((cookie) => rewrite.cookies.set(cookie));
+    return rewrite;
+  }
   if (!signedIn && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
     url.search = path === '/' ? '' : `?next=${encodeURIComponent(path + request.nextUrl.search)}`;
     return redirectWithCookies(url, response);
   }
-  if (signedIn && (path === '/login' || path === '/activate')) {
+  if (signedIn && (path === '/login' || path === '/activate' || path === '/welcome')) {
     const url = request.nextUrl.clone();
     url.pathname = '/';
     url.search = '';
